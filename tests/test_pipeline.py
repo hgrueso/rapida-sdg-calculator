@@ -1,0 +1,82 @@
+"""Checks that the script reproduces the reference results in the workbook. Run with: pytest"""
+import glob
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import rapida_sdg_pipeline as eng  # noqa: E402
+import rapida_sdg_report as report  # noqa: E402
+
+BOOK = sorted(glob.glob(os.path.join(ROOT, "RAPIDA_SDG_calculator*.xlsx")))[-1]
+MYANMAR = "Myanmar earthquake, March 2025"
+
+
+@pytest.fixture(scope="module")
+def model():
+    return eng.load(BOOK)
+
+
+def results(model, name, changes=None, overrides=None):
+    inputs = dict(model.assessments[name], **(changes or {}))
+    return {r["result"]: r for r in eng.run(name, inputs, model.params, overrides)}
+
+
+def test_workbook_has_the_assessments(model):
+    assert MYANMAR in model.assessments
+    assert len(model.variables) == 33          # 4 context rows and 29 inputs
+    assert {p["id"] for p in model.params} >= {"P2D", "P2E", "P3T", "P5", "P6", "P7", "P8", "P9", "P10"}
+
+
+def test_myanmar_reference_results(model):
+    r = results(model, MYANMAR)
+    assert r["People in damaged dwellings (A)"]["value"] == pytest.approx(31840.0, abs=0.5)
+    assert r["Additional people in poverty, direct-impact scenario"]["value"] == pytest.approx(955.2, abs=0.1)
+    assert r["Additional people in poverty, exposure scenario"]["value"] == pytest.approx(373925.9, abs=0.1)
+    assert r["Debris, in years of normal municipal waste (Y)"]["value"] == pytest.approx(2.93, abs=0.01)
+    assert r["Change in the share at minimum proficiency, displaced children"]["value"] == pytest.approx(-2.872, abs=0.001)
+    assert r["Displaced people in poverty above the comparison rate"]["value"] == pytest.approx(4800)
+
+
+def test_missing_inputs_are_named_not_guessed(model):
+    r = results(model, MYANMAR)
+    row = r["Change in births in a health facility, from travel time"]
+    assert row["value"] == "" and row["status"].startswith("Needs input")
+
+
+def test_one_extra_hour_of_travel(model):
+    r = results(model, MYANMAR, {"time_before": 30, "time_after": 90})
+    assert r["Change in births in a health facility, from travel time"]["value"] == pytest.approx(-5.03, abs=0.01)
+
+
+def test_override_changes_the_result_and_the_label(model):
+    r = results(model, MYANMAR, overrides={"P10": 12})
+    row = r["Displaced people in poverty above the comparison rate"]
+    assert row["value"] == pytest.approx(7200) and row["match"] == "Overridden by the user"
+
+
+def test_zero_is_a_value_not_a_gap(model):
+    r = results(model, MYANMAR, {"displaced": 0})
+    assert r["Displaced people in poverty above the comparison rate"]["value"] == 0
+
+
+def test_out_of_range_inputs_do_not_crash(model):
+    r = results(model, MYANMAR, {"facility_births": 100, "time_before": 30, "time_after": 60, "min_proficiency": 0})
+    assert r["Change in births in a health facility, from travel time"]["status"] == "Check inputs"
+    assert any("facility_births" in w for w in eng.validate(dict(model.assessments[MYANMAR], facility_births=100)))
+
+
+def test_unknown_region_uses_the_global_return(model):
+    chosen = eng.choose(model.params, "Atlantis", "Urban")
+    assert chosen["P6"]["region"] == "Global" and chosen["P6"]["value"] == pytest.approx(8.8)
+
+
+def test_pdf_summary_is_written(model):
+    a = model.assessments[MYANMAR]
+    rows = eng.run(MYANMAR, a, model.params)
+    pdf = report.build_pdf(a["country"], a["event"], a, model.variables, rows, assessment=MYANMAR)
+    assert pdf[:5] == b"%PDF-" and len(pdf) > 2000
+    lines, missing = report.sdg_lines(rows)
+    assert any(code == "1.5.1" for code, *_ in lines) and any("3.1.2" in name for name, _ in missing)

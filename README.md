@@ -1,0 +1,297 @@
+# RAPIDA Crisis-to-SDG calculator
+
+This tool turns the results of a RAPIDA rapid crisis assessment into indicative effects on Sustainable Development Goal (SDG) indicators. You enter what RAPIDA measured after a disaster (buildings damaged, people exposed, debris, cropland, displaced people, travel time to health facilities) and the tool returns projected changes in eight SDG indicators, each through a formula taken from a published study.
+
+It comes in three forms that use the same formulas and give the same numbers:
+
+- an **app** (`rapida_sdg_app.py`) where you pick an assessment, change inputs or coefficients, and download a one-page summary for decision makers;
+- an **Excel calculator** (`RAPIDA_SDG_calculator_v14.xlsx`) with all inputs, parameters, evidence and formulas visible;
+- a **script** (`rapida_sdg_pipeline.py`) that runs every assessment in the workbook at once.
+
+The results are **indicative scenarios to support recovery planning and prioritisation**. They are not measurements, and their accuracy depends on how well the evidence fits the population assessed. See [Limitations](#limitations).
+
+![App: results for the Myanmar earthquake of March 2025](docs/app_results.png)
+
+## Contents
+
+1. [Run the app on your laptop](#run-the-app-on-your-laptop)
+2. [How to use it](#how-to-use-it)
+3. [How it works](#how-it-works)
+4. [The formulas](#the-formulas)
+5. [How coefficients are chosen](#how-coefficients-are-chosen)
+6. [Adding an assessment](#adding-an-assessment)
+7. [Running the script](#running-the-script)
+8. [Validation against published estimates](#validation-against-published-estimates)
+9. [Limitations](#limitations)
+10. [What is in this repository](#what-is-in-this-repository)
+11. [References](#references)
+
+## Run the app on your laptop
+
+You need [Python](https://www.python.org/downloads/) 3.10 or newer and [git](https://git-scm.com/downloads). Open a terminal and paste the block for your system. The first run takes a minute or two because it downloads the Python packages.
+
+**Mac or Linux**
+
+```bash
+git clone https://github.com/hgrueso/rapida-sdg-calculator.git && cd rapida-sdg-calculator && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && streamlit run rapida_sdg_app.py
+```
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/hgrueso/rapida-sdg-calculator.git; cd rapida-sdg-calculator; python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt; streamlit run rapida_sdg_app.py
+```
+
+The app opens in your browser at `http://localhost:8501`. If Streamlit asks for an email address the first time, press Enter to skip. To stop the app, press `Ctrl+C` in the terminal.
+
+**Next time**, from the same folder:
+
+```bash
+cd rapida-sdg-calculator && git pull && source .venv/bin/activate && streamlit run rapida_sdg_app.py
+```
+
+On Windows, replace `source .venv/bin/activate` with `.\.venv\Scripts\Activate.ps1` and `&&` with `;`.
+
+**Without git:** on the repository page, choose Code, then Download ZIP, unzip it, open a terminal in that folder and run the same block starting from `python3 -m venv .venv`.
+
+## How to use it
+
+1. **Choose an assessment** in the sidebar. The workbook comes with the Myanmar earthquake of March 2025, the Nepal floods of August 2026 and three benchmark disasters used for validation. Choose "Blank assessment" to type in your own numbers.
+2. **Inputs tab.** The RAPIDA numbers and the baselines, grouped by the formula that uses them. Change any value, or leave it empty when it is not available. Pathways that lack an input are skipped and the missing input is named.
+3. **Parameters tab.** One coefficient per pathway, with the paper it comes from and how well that paper matches the country. Change "Value used" to test another value. The result is then labelled as overridden.
+4. **Results tab.** All SDG results, with two downloads: a **one-page PDF summary for decision makers** and a CSV with every result.
+5. **All assessments tab.** Every assessment in the workbook side by side.
+
+The PDF summary states the country and the event, lists the RAPIDA indicators, gives the SDG results in plain language, and explains how to read them. An example is in [`docs/example_summary_myanmar.pdf`](docs/example_summary_myanmar.pdf).
+
+## How it works
+
+Each pathway links one RAPIDA output to one SDG indicator through a mechanism and one published coefficient.
+
+![Pathway map](docs/pathway_map.png)
+
+| # | RAPIDA output | SDG indicator | Coefficient | Source | Type of result |
+|---|---|---|---|---|---|
+| 1 | Buildings damaged | 1.5.1 People directly affected per 100,000 | Accounting: people per damaged building | UNDRR Sendai guidance | Direct SDG estimate |
+| 2 | Buildings damaged, population exposed | 1.2.1 Population below the poverty line | +3 points among people directly affected; +5.5 points among people exposed | Oskorouchi & Sousa-Poza (2021); Baez et al. (2017) | Direct SDG estimate |
+| 3 | Roads and health facilities (travel time) | 3.1.2 Births with skilled care | Odds of a facility birth x 0.80 per extra hour of travel | Masters et al. (2013) | SDG-related proxy |
+| 4 | Debris | 11.6.1 Municipal waste management | Debris in years of normal municipal waste | Brown, Milke & Seville (2011) | Contextual indicator |
+| 5 | Debris | 4.1.2 Completion rate | -0.0277 years of schooling per cubic metre of rubble per person | Akbulut-Yuksel (2014) | SDG-related proxy |
+| 6 | Schooling loss from pathway 5 | 8.5.1 Earnings, by sex | Return to a year of schooling, 5.7% to 11% by region; women about 2 points above men | Psacharopoulos & Patrinos (2018) | SDG-related proxy |
+| 7 | Cropland damaged or exposed | 1.2.1 Poverty of farming households | -0.3% consumption per point of crop loss | Hill & Porter (2017) | SDG-related proxy |
+| 8 | Cropland damaged or exposed | 8.7.1 Child labour | +30% children's working hours after a crop loss | Beegle, Dehejia & Gatti (2006) | SDG-related proxy |
+| 9 | Displaced people (children) | 4.1.1 Minimum proficiency | -0.17 standard deviations in test scores, first year | Sacerdote (2012) | SDG-related proxy |
+| 10 | Displaced people | 1.2.1 Poverty among displaced people | 8 points of poverty above the comparison population (scenarios: 4 and 22) | Pape & Sharma (2019); Lain, Yama & Hoogeveen (2024) | SDG-related proxy |
+
+**Types of result.** A *direct SDG estimate* is expressed in the unit of the indicator. An *SDG-related proxy* measures a quantity that drives the indicator, such as consumption, test scores or working hours. A *contextual indicator* describes pressure on a system and makes no claim about the size of the effect on the indicator.
+
+**Exposure and direct impact.** RAPIDA reports two kinds of numbers. Exposure counts people and assets inside the hazard area. Direct impact counts what was damaged. Coefficients estimated on exposed populations are applied to the population exposed, and coefficients estimated on households that report damage are applied to people counted from the damage itself. Pathway 2 reports both as two scenarios.
+
+## The formulas
+
+Every number in a formula is a RAPIDA output, a baseline from an official source, or a coefficient from a paper. The Excel calculator shows the same formulas in plain words next to each group of inputs.
+
+### 1. Buildings to SDG 1.5.1: people directly affected
+
+```math
+A = B \times s \times u \times h
+```
+
+```math
+R_{1.5.1} = \frac{D + M + A^{*}}{P} \times 100{,}000
+```
+
+| Term | Meaning | Source |
+|---|---|---|
+| $B$ | Buildings destroyed or damaged | RAPIDA |
+| $s$ | Share of damaged buildings that are residential | Building use layer or housing census |
+| $u$ | Households per residential building | Housing census |
+| $h$ | Average household size | Population census; 5 when no figure is available |
+| $A$ | People in damaged or destroyed dwellings | Calculated |
+| $A^{*}$ | People directly affected: the largest of $A$, RAPIDA's count of people affected and displaced people | Calculated |
+| $D$, $M$ | Deaths and missing persons | RAPIDA |
+| $P$ | National population | Official statistics |
+
+When $s$ and $u$ are missing, the model uses RAPIDA's own ratio of people to buildings in the exposed area, $A = B \times N / B_e$, where $N$ is the population exposed and $B_e$ the buildings exposed. If that ratio is missing too, it assumes one household per building, $A = B \times h$.
+
+### 2. Buildings to SDG 1.2.1: additional people in poverty
+
+```math
+\Delta P_{direct} = A \times \frac{\beta_d}{100} \qquad \Delta P_{exposure} = N \times \frac{\beta_e}{100}
+```
+
+$\beta_d = 3$ points of poverty among households that report flood damage (Oskorouchi & Sousa-Poza 2021, Afghanistan). $\beta_e = 5.5$ points among people living in affected municipalities (Baez et al. 2017, Guatemala). The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
+
+### 3. Roads and health facilities to SDG 3.1.2: births in a health facility
+
+```math
+O_1 = \frac{p_0}{1 - p_0} \times \theta^{\,(t_1 - t_0)} \qquad \Delta p = \left( \frac{O_1}{1 + O_1} - p_0 \right) \times 100
+```
+
+| Term | Meaning | Source |
+|---|---|---|
+| $t_0$, $t_1$ | Average travel time to the nearest working facility that attends births, before and after, in hours | RAPIDA road connectivity analysis |
+| $p_0$ | Share of births in a health facility before the event, from 0 to 1 | Demographic and Health Survey |
+| $\theta$ | Change in the odds of a facility birth per extra hour of travel: 0.80 | Masters et al. (2013), as reported in Tegegne et al. (2018) |
+| $\Delta p$ | Change in facility births, in points | Calculated |
+
+Two alternatives exist for assessments that report something else. With 60-minute walking catchments, the people who lose access have their odds of a facility birth divided by 3.3 (Tegegne et al. 2018). With road distance, $\Delta p = -1.6 \times (d_1 - d_0)$ points per extra kilometre (Kumar, Dansereau & Murray 2014).
+
+### 4. Debris to SDG 11.6.1: pressure on waste management
+
+```math
+Y = \frac{T}{w \times N \times 365 / 1000} \qquad S = \frac{T}{V} \times 100 \qquad C = \frac{T}{q}
+```
+
+$T$ is building debris in tonnes (RAPIDA), $w$ municipal solid waste per person in kg per day, $N$ the population exposed, $V$ the remaining capacity of the landfill in tonnes and $q$ the clearance capacity in tonnes per day. $Y$ is debris in years of the area's normal municipal waste, $S$ the share of the remaining landfill capacity that the debris would take, and $C$ the days needed to clear it. This is context: construction debris and municipal waste are different waste categories, and no study measures how one affects the indicator.
+
+### 5. Debris to SDG 4.1.2: years of schooling, long term
+
+```math
+r = \frac{T / \rho}{N} \qquad \Delta S = \beta \times r
+```
+
+$\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r$ is rubble per person in cubic metres, and $\beta = -0.0277$ years of schooling per cubic metre of rubble per person (Akbulut-Yuksel 2014, German cities after the Second World War).
+
+### 6. Schooling to SDG 8.5.1: earnings, by sex
+
+```math
+\Delta E = \rho_s \times \Delta S \qquad \Delta E_w = \left(\rho_s + \tfrac{g}{2}\right) \times \Delta S \qquad \Delta E_m = \left(\rho_s - \tfrac{g}{2}\right) \times \Delta S
+```
+
+$\rho_s$ is the return to one year of schooling in the region, from 5.7% to 11% (Psacharopoulos & Patrinos 2018, Table 3). $g = 2$ percentage points is the gap between women and men in the same review, split evenly around the regional average.
+
+### 7. Cropland to SDG 1.2.1: consumption of farming households
+
+```math
+L = \frac{C_d}{C_t} \times 100 \quad \text{or} \quad L = \delta \times \frac{C_e}{C_t} \times 100 \qquad \Delta c = \beta \times L
+```
+
+$C_d$, $C_e$ and $C_t$ are cropland damaged, exposed and total, in hectares (RAPIDA). $\delta$ is the share of crop value lost at the reported flood depth (Huizinga, De Moel & Szewczyk 2017), set to 1 when depth is unknown. $\beta = -0.3$% of consumption per point of crop loss (Hill & Porter 2017, Ethiopia).
+
+### 8. Cropland to SDG 8.7.1: children's working hours
+
+```math
+\Delta h = \beta_0 \ \text{when} \ L > 0 \qquad \text{sensitivity:} \ \Delta h = \beta_0 \times (1 - k \times a)
+```
+
+$\beta_0 = 30$% more working hours in households with no buffer and $k = 0.8$ is the share of that rise offset at the average level of assets (Beegle, Dehejia & Gatti 2006, Tanzania). $a$ is the share of adults with an account at a bank or mobile money provider (World Bank Global Findex), used as a country-level stand-in for the buffer. The adjusted figure is a sensitivity check.
+
+### 9. Displacement to SDG 4.1.1: learning of displaced children
+
+```math
+K = D \times \frac{N_c}{N} \qquad \Delta M = \left[ \Phi\left( \Phi^{-1}(M_0) + \beta \right) - M_0 \right] \times 100
+```
+
+$D$ is displaced people, $N_c / N$ the share of children in the exposed population, and $K$ displaced children. $M_0$ is the share of children reaching minimum proficiency before the event, from 0 to 1. $\Phi$ is the standard normal distribution, so the formula shifts a normal distribution of test scores by $\beta = -0.17$ standard deviations (Sacerdote 2012, first year after displacement) and reads the new share above the same threshold.
+
+### 10. Displacement to SDG 1.2.1: poverty among displaced people
+
+```math
+\Delta P_D = D \times \frac{g}{100}
+```
+
+$g = 8$ points is an assumed gap in the poverty rate between displaced people and the comparison population, the median of five country surveys (Pape & Sharma 2019; Lain, Yama & Hoogeveen 2024). The lowest and highest country gaps, 4 and 22 points, are reported as scenarios. The gap is a comparison, not a measured effect of displacement.
+
+### Constants and defaults
+
+| Constant | Value | Source or rationale |
+|---|---|---|
+| Household size, when no census figure is available | 5 people | Plausible default: averages range from 2 to 9 across countries (United Nations 2017) |
+| Debris density | 0.59 tonnes per cubic metre | FEMA (2010): one US ton of construction and demolition debris takes up 2 cubic yards |
+| Crop damage factor, when flood depth is unknown | 1 | Upper bound: all exposed cropland loses its crop |
+| Gap in returns to schooling between women and men | 2 percentage points | Psacharopoulos & Patrinos (2018) |
+| Shape of the test score distribution | Normal | The effect is reported in standard deviations |
+
+## How coefficients are chosen
+
+The parameter library (sheet `Parameters`) can hold several papers for one pathway. For each pathway the tool scores every candidate: 2 points if the paper comes from the same World Bank region as the assessment, 1 point if it comes from the same setting (urban, rural or mixed), and a small bonus for a stronger research design. A global average scores 1.5, so it is used ahead of an estimate from another region. The highest score wins, and each result carries a label, from "Same region and setting" to "Other region and setting", so the reader sees how far the evidence travels. Any coefficient can be replaced in the app or in the Override column of the Excel calculator.
+
+## Adding an assessment
+
+Open `RAPIDA_SDG_calculator_v14.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet.
+
+## Running the script
+
+The script runs every assessment in the workbook and writes one tidy table. With `--sheet` it also refreshes the `Pipeline_results` sheet. Close the workbook in Excel first.
+
+```bash
+python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v14.xlsx pipeline_results.csv --sheet
+```
+
+To write the PDF summary of one assessment from the terminal:
+
+```bash
+python rapida_sdg_report.py RAPIDA_SDG_calculator_v14.xlsx "Myanmar earthquake, March 2025" summary.pdf
+```
+
+To run the tests:
+
+```bash
+pip install pytest && pytest
+```
+
+## Validation against published estimates
+
+Three past disasters with a published estimate of the rise in poverty were run through the calculator, using the houses damaged and people affected reported at the time. The workbook holds them as benchmark assessments, and the `Validation` sheet shows the comparison.
+
+| Event | Published: more people in poverty | Calculator: exposure scenario | Calculator: direct-impact scenario |
+|---|---|---|---|
+| Nepal earthquake, 2015 | 700,000 to 980,000, or 2.5% to 3.5% of the population (PDNA) | 440,000 | 113,000 |
+| Pakistan floods, 2022 | 8.4 to 9.1 million (PDNA) | 1.8 million | 308,000 |
+| Philippines, Typhoon Haiyan, 2013 | 1.0 to 1.5 million (Government plan; ADB) | 671,000 | 165,000 |
+
+The calculator is below the published figures in all three cases: its exposure scenario reaches about half to two thirds of the published range for Nepal and the Philippines and about one fifth for Pakistan. The published figures are simulations made within weeks of each event, not measurements, and they count more channels (lost crops, livestock, wages and higher food prices). Per person affected, they imply 8 to 12 points of poverty in Nepal and the Philippines and 25 to 28 points in Pakistan, against the 5.5 points used here.
+
+For Myanmar, a household survey run by IFPRI between July and October 2025 found that, in the townships of intensity 7 and above, 22% of households reported a home damaged but livable and 6% a home that was not livable (van Asselt, Win & Aung 2026). The satellite count in the RAPIDA dashboard detects damage in about 0.5% of buildings in the same area. People in damaged homes, and the direct-impact poverty scenario built on them, are therefore likely to be well below what households report.
+
+## Limitations
+
+- **Scenarios, not measurements.** Every coefficient comes from another country and another event. The projections have not yet been tested against data collected after a crisis.
+- **No adding across pathways.** The same person can appear under building damage, crop loss and displacement.
+- **Different horizons.** Most pathways describe the first year or the period of displacement. Pathways 5 and 6 describe the adult lives of today's children.
+- **Proxies.** Only pathways 1 and 2 are expressed in the unit of the SDG indicator.
+- **Satellite damage counts are conservative.** See the Myanmar comparison above.
+- **Evidence base.** Two coefficients come from high-income settings (pathways 5 and 9), and pathway 10 rests on World Bank survey reports from conflict settings.
+
+## What is in this repository
+
+| File | What it is |
+|---|---|
+| `rapida_sdg_app.py` | The Streamlit app |
+| `rapida_sdg_pipeline.py` | The calculations, also usable from the terminal |
+| `rapida_sdg_report.py` | The one-page PDF summary |
+| `RAPIDA_SDG_calculator_v14.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
+| `requirements.txt` | Python packages |
+| `tests/` | Checks that the script reproduces the reference results |
+| `docs/` | Pathway map, app screenshot and an example summary |
+
+## References
+
+- Akbulut-Yuksel, M. (2014). Children of war: The long-run effects of large-scale physical destruction and warfare on children. *Journal of Human Resources, 49*(3), 634-662. https://doi.org/10.3368/jhr.49.3.634
+- Andrabi, T., Daniels, B., & Das, J. (2023). Human capital accumulation and disasters: Evidence from the Pakistan earthquake of 2005. *Journal of Human Resources, 58*(4), 1057-1096. https://doi.org/10.3368/jhr.59.2.0520-10887R1
+- Asian Development Bank. (2013). *Emergency assistance for relief and recovery from Typhoon Yolanda: Summary poverty impact assessment.*
+- Baez, J. E., Lucchetti, L., Genoni, M. E., & Salazar, M. (2017). Gone with the storm: Rainfall shocks and household wellbeing in Guatemala. *The Journal of Development Studies, 53*(8), 1253-1271. https://doi.org/10.1080/00220388.2016.1224853
+- Beegle, K., Dehejia, R. H., & Gatti, R. (2006). Child labor and agricultural shocks. *Journal of Development Economics, 81*(1), 80-96. https://doi.org/10.1016/j.jdeveco.2005.05.003
+- Brown, C., Milke, M., & Seville, E. (2011). Disaster waste management: A review article. *Waste Management, 31*(6), 1085-1098. https://doi.org/10.1016/j.wasman.2011.01.027
+- Federal Emergency Management Agency. (2010). *Debris estimating field guide* (FEMA 329).
+- Government of Nepal, National Planning Commission. (2015). *Nepal earthquake 2015: Post disaster needs assessment, Vol. A: Key findings.*
+- Government of Pakistan, Asian Development Bank, European Union, United Nations Development Programme & World Bank. (2022). *Pakistan floods 2022: Post-disaster needs assessment, main report.*
+- Government of the Philippines. (2013). *Reconstruction assistance on Yolanda.*
+- Hill, R. V., & Porter, C. (2017). Vulnerability to drought and food price shocks: Evidence from Ethiopia. *World Development, 96*, 65-77. https://doi.org/10.1016/j.worlddev.2017.02.025
+- Huizinga, J., De Moel, H., & Szewczyk, W. (2017). *Global flood depth-damage functions: Methodology and the database with guidelines* (EUR 28552 EN). Publications Office of the European Union. https://doi.org/10.2760/16510
+- Kumar, S., Dansereau, E., & Murray, C. J. (2014). Does distance matter for institutional delivery in rural India? *Applied Economics, 46*(33), 4091-4103. https://doi.org/10.1080/00036846.2014.950836
+- Lain, J., Yama, G. C., & Hoogeveen, J. (2024). *Comparing internally displaced persons with those left behind: Evidence from the Central African Republic* (Policy Research Working Paper No. 10725). World Bank.
+- Masters, S. H., Burstein, R., Amofah, G., Abaogye, P., Kumar, S., & Hanlon, M. (2013). Travel time to maternity care and its effect on utilization in rural Ghana: A multilevel analysis. *Social Science & Medicine, 93*, 147-154. https://doi.org/10.1016/j.socscimed.2013.06.012
+- Oskorouchi, H. R., & Sousa-Poza, A. (2021). Floods, food security, and coping strategies: Evidence from Afghanistan. *Agricultural Economics, 52*(1), 123-140. https://doi.org/10.1111/agec.12610
+- Pape, U. J., & Sharma, A. (2019). *Informing durable solutions for internal displacement in Nigeria, Somalia, South Sudan, and Sudan: Volume A, overview.* World Bank.
+- Psacharopoulos, G., & Patrinos, H. A. (2018). Returns to investment in education: A decennial review of the global literature. *Education Economics, 26*(5), 445-458. https://doi.org/10.1080/09645292.2018.1484426
+- Sacerdote, B. (2012). When the saints go marching out: Long-term outcomes for student evacuees from Hurricanes Katrina and Rita. *American Economic Journal: Applied Economics, 4*(1), 109-135. https://doi.org/10.1257/app.4.1.109
+- Tegegne, T. K., Chojenta, C., Loxton, D., Smith, R., & Kibret, K. T. (2018). The impact of geographic access on institutional delivery care use in low and middle-income countries: Systematic review and meta-analysis. *PLoS ONE, 13*(8), e0203130. https://doi.org/10.1371/journal.pone.0203130
+- United Nations, Department of Economic and Social Affairs, Population Division. (2017). *Household size and composition around the world* (Population Facts No. 2017/2).
+- United Nations Office for Disaster Risk Reduction. (2017). *Technical guidance for monitoring and reporting on progress in achieving the global targets of the Sendai Framework for Disaster Risk Reduction.*
+- van Asselt, J., Win, H. E., & Aung, Z. W. (2026). *Household-level impacts of the March 2025 earthquake in Myanmar: Findings from the ninth round of the Myanmar Household Welfare Survey* (Strategy Support Program Research Note 128). International Food Policy Research Institute.
+
+## About
+
+Developed by Hernando Grueso Hurtado for the UNDP Crisis Bureau, as part of the RAPIDA Crisis-to-SDG Impact Model. The methodology note is an internal UNDP document. This is a working prototype and does not represent an official UNDP position. Questions and suggestions are welcome through the repository's Issues page.
