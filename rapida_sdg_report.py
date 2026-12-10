@@ -1,7 +1,7 @@
 """One-page PDF summary of an assessment, written for decision makers.
 
 build_pdf(...) returns the PDF as bytes. The app offers it as a download; from the terminal:
-    python rapida_sdg_report.py RAPIDA_SDG_calculator_v14.xlsx "Myanmar earthquake, March 2025" summary.pdf
+    python rapida_sdg_report.py RAPIDA_SDG_calculator_v15.xlsx "Myanmar earthquake, March 2025" summary.pdf
 """
 import datetime
 import io
@@ -16,7 +16,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 REPO_URL = "https://github.com/hgrueso/rapida-sdg-calculator"
 INTERNAL_REF = "UNDP Crisis Bureau, RAPIDA Crisis-to-SDG Impact Model: methodology note (internal document, December 2026)"
-VERSION = "14"
+VERSION = "15"
 
 NAVY, GREY, LIGHT, GREEN = colors.HexColor("#1F3864"), colors.HexColor("#595959"), colors.HexColor("#F2F2F2"), colors.HexColor("#E2F0D9")
 BASE = dict(fontName="Helvetica", fontSize=9, leading=11.5, textColor=colors.black)

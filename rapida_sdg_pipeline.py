@@ -4,7 +4,7 @@ Reads the standard input template (sheet "Assessments") and the parameter librar
 from the calculator workbook, applies the ten pathways of the methodology to every assessment,
 and writes one tidy table of results. The Streamlit app (rapida_sdg_app.py) uses the same functions.
 
-Usage:  python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v14.xlsx results.csv [--sheet]
+Usage:  python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v15.xlsx results.csv [--sheet]
 
 With --sheet, the results are also written into the workbook as the sheet "Pipeline_results".
 Values typed in the Override column of the Calculator sheet are applied to every assessment.

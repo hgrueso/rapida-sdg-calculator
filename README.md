@@ -5,7 +5,7 @@ This tool turns the results of a RAPIDA rapid crisis assessment into indicative 
 It comes in three forms that use the same formulas and give the same numbers:
 
 - an **app** (`rapida_sdg_app.py`) where you pick an assessment, change inputs or coefficients, and download a one-page summary for decision makers;
-- an **Excel calculator** (`RAPIDA_SDG_calculator_v14.xlsx`) with all inputs, parameters, evidence and formulas visible;
+- an **Excel calculator** (`RAPIDA_SDG_calculator_v15.xlsx`) with all inputs, parameters, evidence and formulas visible;
 - a **script** (`rapida_sdg_pipeline.py`) that runs every assessment in the workbook at once.
 
 The results are **indicative scenarios to support recovery planning and prioritisation**. They are not measurements, and their accuracy depends on how well the evidence fits the population assessed. See [Limitations](#limitations).
@@ -209,20 +209,20 @@ The parameter library (sheet `Parameters`) can hold several papers for one pathw
 
 ## Adding an assessment
 
-Open `RAPIDA_SDG_calculator_v14.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet.
+Open `RAPIDA_SDG_calculator_v15.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
 
 ## Running the script
 
 The script runs every assessment in the workbook and writes one tidy table. With `--sheet` it also refreshes the `Pipeline_results` sheet. Close the workbook in Excel first.
 
 ```bash
-python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v14.xlsx pipeline_results.csv --sheet
+python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v15.xlsx pipeline_results.csv --sheet
 ```
 
 To write the PDF summary of one assessment from the terminal:
 
 ```bash
-python rapida_sdg_report.py RAPIDA_SDG_calculator_v14.xlsx "Myanmar earthquake, March 2025" summary.pdf
+python rapida_sdg_report.py RAPIDA_SDG_calculator_v15.xlsx "Myanmar earthquake, March 2025" summary.pdf
 ```
 
 To run the tests:
@@ -261,7 +261,7 @@ For Myanmar, a household survey run by IFPRI between July and October 2025 found
 | `rapida_sdg_app.py` | The Streamlit app |
 | `rapida_sdg_pipeline.py` | The calculations, also usable from the terminal |
 | `rapida_sdg_report.py` | The one-page PDF summary |
-| `RAPIDA_SDG_calculator_v14.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
+| `RAPIDA_SDG_calculator_v15.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
 | `requirements.txt` | Python packages |
 | `tests/` | Checks that the script reproduces the reference results |
 | `docs/` | Pathway map, app screenshot and an example summary |
