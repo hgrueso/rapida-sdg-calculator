@@ -5,7 +5,7 @@ This tool turns the results of a RAPIDA rapid crisis assessment into indicative 
 It comes in three forms that use the same formulas and give the same numbers:
 
 - an **app** (`rapida_sdg_app.py`) where you pick an assessment, change inputs or coefficients, and download a one-page summary for decision makers;
-- an **Excel calculator** (`RAPIDA_SDG_calculator_v17.xlsx`) with all inputs, parameters, evidence and formulas visible;
+- an **Excel calculator** (`RAPIDA_SDG_calculator_v18.xlsx`) with all inputs, parameters, evidence and formulas visible;
 - a **script** (`rapida_sdg_pipeline.py`) that runs every assessment in the workbook at once.
 
 The results are **indicative scenarios to support recovery planning and prioritisation**. They are not measurements, and their accuracy depends on how well the evidence fits the population assessed. See [Limitations](#limitations).
@@ -39,7 +39,7 @@ git clone https://github.com/hgrueso/rapida-sdg-calculator.git && cd rapida-sdg-
 **Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/hgrueso/rapida-sdg-calculator.git; cd rapida-sdg-calculator; python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt; streamlit run rapida_sdg_app.py
+git clone https://github.com/hgrueso/rapida-sdg-calculator.git; cd rapida-sdg-calculator; python -m venv .venv; .\.venv\Scripts\python.exe -m pip install -r requirements.txt; .\.venv\Scripts\python.exe -m streamlit run rapida_sdg_app.py
 ```
 
 The app opens in your browser at `http://localhost:8501`. If Streamlit asks for an email address the first time, press Enter to skip. To stop the app, press `Ctrl+C` in the terminal.
@@ -50,7 +50,7 @@ The app opens in your browser at `http://localhost:8501`. If Streamlit asks for 
 cd rapida-sdg-calculator && git pull && source .venv/bin/activate && streamlit run rapida_sdg_app.py
 ```
 
-On Windows, replace `source .venv/bin/activate` with `.\.venv\Scripts\Activate.ps1` and `&&` with `;`.
+On Windows: `cd rapida-sdg-calculator; git pull; .\.venv\Scripts\python.exe -m streamlit run rapida_sdg_app.py`. The Windows commands call the Python inside `.venv` directly, so they also work on laptops where PowerShell is not allowed to run scripts.
 
 **Without git:** on the repository page, choose Code, then Download ZIP, unzip it, open a terminal in that folder and run the same block starting from `python3 -m venv .venv`.
 
@@ -209,20 +209,20 @@ The parameter library (sheet `Parameters`) can hold several papers for one pathw
 
 ## Adding an assessment
 
-Open `RAPIDA_SDG_calculator_v17.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
+Open `RAPIDA_SDG_calculator_v18.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
 
 ## Running the script
 
 The script runs every assessment in the workbook and writes one tidy table. With `--sheet` it also refreshes the `Pipeline_results` sheet. Close the workbook in Excel first.
 
 ```bash
-python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v17.xlsx pipeline_results.csv --sheet
+python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v18.xlsx pipeline_results.csv --sheet
 ```
 
 To write the PDF summary of one assessment from the terminal:
 
 ```bash
-python rapida_sdg_report.py RAPIDA_SDG_calculator_v17.xlsx "Myanmar earthquake, March 2025" summary.pdf
+python rapida_sdg_report.py RAPIDA_SDG_calculator_v18.xlsx "Myanmar earthquake, March 2025" summary.pdf
 ```
 
 To run the tests:
@@ -233,34 +233,29 @@ pip install pytest && pytest
 
 ## Validation against published estimates
 
-The `Validation` sheet of the workbook compares the calculator with other evidence, in three panels. Every number in it was checked against the source documents; peer-reviewed journal versions are used where they exist.
+The `Validation` sheet of the workbook lists the studies that measured or simulated the same effects, one row each, with the published effect next to what the calculator gives. Every number was checked against the source document.
 
-**Panel A: simulations published within weeks of the event.** Three past disasters with a published estimate of the rise in poverty were run through the calculator, using the houses damaged and people affected reported at the time. The workbook holds them as benchmark assessments.
+| SDG indicator | Study | Event | Kind of evidence | Published effect | Calculator | Calculator as % of published |
+|---|---|---|---|---|---|---|
+| 1.2.1 Poverty, whole affected area | Rodriguez-Oreggia et al. (2013) | Any recorded disaster, Mexico, 2000 to 2005 | Observed | +3.0 points (1.5 to 3.7) | +5 points | 167% |
+| | Walsh & Hallegatte (2020) | Typhoon of the size of Haiyan, Eastern Visayas | Model | +3.9 points | +5 points | 128% |
+| | Government of Nepal (2015), PDNA | Earthquake, Nepal, 2015 | Simulation right after the event | +10.5 points (700,000 to 980,000 people) | +5 points (400,000 people) | 48% |
+| | Government of the Philippines (2013); ADB (2013) | Typhoon Haiyan, 2013 | Simulation right after the event | +10.8 points (1.0 to 1.64 million people) | +5 points (610,000 people) | 46% |
+| | Government of Pakistan (2022), PDNA; Knippenberg et al. (2024) | Floods, Pakistan, 2022 | Simulation right after the event | +26.5 points (8.4 to 9.1 million people) | +5 points (1.65 million people) | 19% |
+| | Philippine Statistics Authority (2016) | Eastern Visayas, 2015 against 2012 | Observed, two years later | -6.5 points | Not estimated (first year only) | |
+| 1.2.1 Poverty, households hit hardest | Akter & Mallick (2013) | Cyclone Aila, Bangladesh, 2009 | Observed | +22 points | +3 points | 14% |
+| 4.1.1 Learning | Andrabi, Daniels & Das (2023) | Earthquake, Pakistan, 2005 | Observed | -0.31 standard deviations | -0.17 | 55% |
+| | Thamtanajit (2020) | Floods, Thailand, 2011 | Observed | -0.03 to -0.11 standard deviations in flooded schools | Not estimated (displaced children only) | |
+| 3.1.2 Births in a health facility | Fernandes et al. (2022) | Cyclone Idai, Mozambique, 2019 | Observed | -20% in the districts hit hardest, for under three months | -14% for one extra hour of travel (Myanmar baseline) | 68% |
+| Homes damaged (input check) | van Asselt, Win & Aung (2026), not peer reviewed | Earthquake, Myanmar, 2025 | Observed (survey) | 28% of homes | 0.5% of buildings (satellite count) | 2% |
 
-| Event | Published: more people in poverty | Calculator: exposure scenario | Calculator: direct-impact scenario |
-|---|---|---|---|
-| Nepal earthquake, 2015 | 700,000 to 980,000, or 2.5% to 3.5% of the population (PDNA) | 400,000 | 113,000 |
-| Pakistan floods, 2022 | 8.4 to 9.1 million (PDNA); around 9 million in the peer-reviewed version (Knippenberg et al. 2024) | 1.65 million | 308,000 |
-| Philippines, Typhoon Haiyan, 2013 | 1.0 to 1.64 million (Government plan; ADB, Table 4) | 610,000 | 165,000 |
+How to read it:
 
-The calculator is below the published simulations in all three cases: its exposure scenario reaches about two fifths to three fifths of the published range for Nepal and the Philippines and about one fifth for Pakistan. These simulations count more channels (lost crops, livestock, wages and higher food prices). Per person affected, they imply 9 to 13 points of poverty in Nepal and the Philippines and 25 to 28 points in Pakistan, against the 5 points used here.
-
-**Panel B: poverty observed after the event, or estimated by an independent study.**
-
-| Evidence | Rise in poverty (points) | Calculator coefficient it compares with |
-|---|---|---|
-| Bangladesh, Cyclone Aila, 2009: households in the villages hit hardest, one year later (Akter & Mallick 2013) | 22 to 23 | Direct impact: 3 |
-| Philippines, Eastern Visayas: simulated typhoon of the size of Haiyan, wind damage only (Walsh & Hallegatte 2020) | 3.5 to 3.9 | Exposure: 5 |
-| Mexico, 2000 to 2005: municipalities with a recorded disaster (Rodriguez-Oreggia et al. 2013) | 1.5 to 3.7 | Exposure: 5 |
-| Philippines, Eastern Visayas, official full-year poverty, 2012 against 2015 (Philippine Statistics Authority) | -6.5 (two years later) | Not comparable |
-
-First-year evidence for whole areas runs from 1.5 to 3.9 points, so the exposure coefficient of 5 points is a central-to-high value for an average event; the study it comes from finds 8.1 to 10.1 points in the urban municipalities with the heaviest rainfall, which supports a high scenario of about 10 points. In the villages hit hardest by Cyclone Aila the share of households in poverty rose about seven times the direct-impact coefficient, so the direct-impact scenario is a low reading for people who lost their homes. Official statistics put poverty in Eastern Visayas below its 2012 level by 2015, which supports reading the poverty results as first-year effects.
-
-**Panel C: other checks.**
-
-- **Homes damaged in Myanmar.** A household survey run by IFPRI between July and October 2025 found that, in the townships of intensity 7 and above, 22% of households reported a home damaged but livable and 6% a home that was not livable (van Asselt, Win & Aung 2026; a research note that was not peer reviewed). The satellite count in the RAPIDA dashboard detects damage in about 0.5% of buildings in the same area. People in damaged homes, and the direct-impact poverty scenario built on them, are therefore likely to be well below what households report.
-- **Learning.** Four years after the 2005 earthquake in Pakistan, children living within 20 km of the fault scored 0.31 standard deviations lower than children farther away (Andrabi, Daniels & Das 2023), so the 0.17 used for displaced children is a cautious choice. After the 2011 floods in Thailand, flooded schools scored 0.03 to 0.11 standard deviations lower in most subjects in grades 6 and 9 (Thamtanajit 2020), so children who are not displaced also lose learning and pathway 9 is a low reading for the area as a whole.
-- **Births in a health facility.** After Cyclone Idai in Mozambique, facility births were 20% below the expected level in the districts with the largest share of people affected in the month of the cyclone and back at the expected level by the third month (Fernandes et al. 2022). The result of pathway 3 should be read as an effect of a few months.
+- **Poverty across a whole affected area.** Studies find 3 to 11 points, and about 27 for the Pakistan floods. The calculator uses 5: above the two studies that measured or modelled poverty independently, and below the simulations made right after each event.
+- **Poverty among the households hit hardest.** One study finds 22 points and the calculator uses 3, so the direct-impact scenario is a floor.
+- **Learning and births in a health facility.** The calculator is the same order of magnitude as the studies and somewhat lower.
+- **Why studies differ.** Mainly because of who is counted (everyone in the area, or the households hit hardest), when (weeks, one year or two years after), and whether the number was simulated right after the event or measured later.
+- **What this suggests.** Keep 5 points as the central exposure value, and show a high scenario of about 10 points for severe events and about 20 points for people who lose their homes.
 
 ## Limitations
 
@@ -278,7 +273,7 @@ First-year evidence for whole areas runs from 1.5 to 3.9 points, so the exposure
 | `rapida_sdg_app.py` | The Streamlit app |
 | `rapida_sdg_pipeline.py` | The calculations, also usable from the terminal |
 | `rapida_sdg_report.py` | The one-page PDF summary |
-| `RAPIDA_SDG_calculator_v17.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
+| `RAPIDA_SDG_calculator_v18.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
 | `requirements.txt` | Python packages |
 | `tests/` | Checks that the script reproduces the reference results |
 | `docs/` | Pathway map, app screenshot and an example summary |
