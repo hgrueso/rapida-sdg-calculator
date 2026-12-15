@@ -5,7 +5,7 @@ This tool turns the results of a RAPIDA rapid crisis assessment into indicative 
 It comes in three forms that use the same formulas and give the same numbers:
 
 - an **app** (`rapida_sdg_app.py`) where you pick an assessment, change inputs or coefficients, and download a one-page summary for decision makers;
-- an **Excel calculator** (`RAPIDA_SDG_calculator_v15.xlsx`) with all inputs, parameters, evidence and formulas visible;
+- an **Excel calculator** (`RAPIDA_SDG_calculator_v17.xlsx`) with all inputs, parameters, evidence and formulas visible;
 - a **script** (`rapida_sdg_pipeline.py`) that runs every assessment in the workbook at once.
 
 The results are **indicative scenarios to support recovery planning and prioritisation**. They are not measurements, and their accuracy depends on how well the evidence fits the population assessed. See [Limitations](#limitations).
@@ -73,10 +73,10 @@ Each pathway links one RAPIDA output to one SDG indicator through a mechanism an
 | # | RAPIDA output | SDG indicator | Coefficient | Source | Type of result |
 |---|---|---|---|---|---|
 | 1 | Buildings damaged | 1.5.1 People directly affected per 100,000 | Accounting: people per damaged building | UNDRR Sendai guidance | Direct SDG estimate |
-| 2 | Buildings damaged, population exposed | 1.2.1 Population below the poverty line | +3 points among people directly affected; +5.5 points among people exposed | Oskorouchi & Sousa-Poza (2021); Baez et al. (2017) | Direct SDG estimate |
+| 2 | Buildings damaged, population exposed | 1.2.1 Population below the poverty line | +3 points among people directly affected; +5 points among people exposed | Oskorouchi & Sousa-Poza (2021); Baez et al. (2017) | Direct SDG estimate |
 | 3 | Roads and health facilities (travel time) | 3.1.2 Births with skilled care | Odds of a facility birth x 0.80 per extra hour of travel | Masters et al. (2013) | SDG-related proxy |
 | 4 | Debris | 11.6.1 Municipal waste management | Debris in years of normal municipal waste | Brown, Milke & Seville (2011) | Contextual indicator |
-| 5 | Debris | 4.1.2 Completion rate | -0.0277 years of schooling per cubic metre of rubble per person | Akbulut-Yuksel (2014) | SDG-related proxy |
+| 5 | Debris | 4.1.2 Completion rate | -0.0267 years of schooling per cubic metre of rubble per person | Akbulut-Yuksel (2014) | SDG-related proxy |
 | 6 | Schooling loss from pathway 5 | 8.5.1 Earnings, by sex | Return to a year of schooling, 5.7% to 11% by region; women about 2 points above men | Psacharopoulos & Patrinos (2018) | SDG-related proxy |
 | 7 | Cropland damaged or exposed | 1.2.1 Poverty of farming households | -0.3% consumption per point of crop loss | Hill & Porter (2017) | SDG-related proxy |
 | 8 | Cropland damaged or exposed | 8.7.1 Child labour | +30% children's working hours after a crop loss | Beegle, Dehejia & Gatti (2006) | SDG-related proxy |
@@ -120,7 +120,7 @@ When $s$ and $u$ are missing, the model uses RAPIDA's own ratio of people to bui
 \Delta P_{direct} = A \times \frac{\beta_d}{100} \qquad \Delta P_{exposure} = N \times \frac{\beta_e}{100}
 ```
 
-$\beta_d = 3$ points of poverty among households that report flood damage (Oskorouchi & Sousa-Poza 2021, Afghanistan). $\beta_e = 5.5$ points among people living in affected municipalities (Baez et al. 2017, Guatemala). The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
+$\beta_d = 3$ points of poverty among households that report flood damage (Oskorouchi & Sousa-Poza 2021, Afghanistan). $\beta_e = 5$ points among people living in affected urban municipalities (Baez et al. 2017, Table 2, Guatemala). The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
 
 ### 3. Roads and health facilities to SDG 3.1.2: births in a health facility
 
@@ -151,7 +151,7 @@ $T$ is building debris in tonnes (RAPIDA), $w$ municipal solid waste per person 
 r = \frac{T / \rho}{N} \qquad \Delta S = \beta \times r
 ```
 
-$\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r$ is rubble per person in cubic metres, and $\beta = -0.0277$ years of schooling per cubic metre of rubble per person (Akbulut-Yuksel 2014, German cities after the Second World War).
+$\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r$ is rubble per person in cubic metres, and $\beta = -0.0267$ years of schooling per cubic metre of rubble per person (Akbulut-Yuksel 2014, Table 3, German regions after the Second World War).
 
 ### 6. Schooling to SDG 8.5.1: earnings, by sex
 
@@ -209,20 +209,20 @@ The parameter library (sheet `Parameters`) can hold several papers for one pathw
 
 ## Adding an assessment
 
-Open `RAPIDA_SDG_calculator_v15.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
+Open `RAPIDA_SDG_calculator_v17.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
 
 ## Running the script
 
 The script runs every assessment in the workbook and writes one tidy table. With `--sheet` it also refreshes the `Pipeline_results` sheet. Close the workbook in Excel first.
 
 ```bash
-python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v15.xlsx pipeline_results.csv --sheet
+python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v17.xlsx pipeline_results.csv --sheet
 ```
 
 To write the PDF summary of one assessment from the terminal:
 
 ```bash
-python rapida_sdg_report.py RAPIDA_SDG_calculator_v15.xlsx "Myanmar earthquake, March 2025" summary.pdf
+python rapida_sdg_report.py RAPIDA_SDG_calculator_v17.xlsx "Myanmar earthquake, March 2025" summary.pdf
 ```
 
 To run the tests:
@@ -233,17 +233,34 @@ pip install pytest && pytest
 
 ## Validation against published estimates
 
-Three past disasters with a published estimate of the rise in poverty were run through the calculator, using the houses damaged and people affected reported at the time. The workbook holds them as benchmark assessments, and the `Validation` sheet shows the comparison.
+The `Validation` sheet of the workbook compares the calculator with other evidence, in three panels. Every number in it was checked against the source documents; peer-reviewed journal versions are used where they exist.
+
+**Panel A: simulations published within weeks of the event.** Three past disasters with a published estimate of the rise in poverty were run through the calculator, using the houses damaged and people affected reported at the time. The workbook holds them as benchmark assessments.
 
 | Event | Published: more people in poverty | Calculator: exposure scenario | Calculator: direct-impact scenario |
 |---|---|---|---|
-| Nepal earthquake, 2015 | 700,000 to 980,000, or 2.5% to 3.5% of the population (PDNA) | 440,000 | 113,000 |
-| Pakistan floods, 2022 | 8.4 to 9.1 million (PDNA) | 1.8 million | 308,000 |
-| Philippines, Typhoon Haiyan, 2013 | 1.0 to 1.5 million (Government plan; ADB) | 671,000 | 165,000 |
+| Nepal earthquake, 2015 | 700,000 to 980,000, or 2.5% to 3.5% of the population (PDNA) | 400,000 | 113,000 |
+| Pakistan floods, 2022 | 8.4 to 9.1 million (PDNA); around 9 million in the peer-reviewed version (Knippenberg et al. 2024) | 1.65 million | 308,000 |
+| Philippines, Typhoon Haiyan, 2013 | 1.0 to 1.64 million (Government plan; ADB, Table 4) | 610,000 | 165,000 |
 
-The calculator is below the published figures in all three cases: its exposure scenario reaches about half to two thirds of the published range for Nepal and the Philippines and about one fifth for Pakistan. The published figures are simulations made within weeks of each event, not measurements, and they count more channels (lost crops, livestock, wages and higher food prices). Per person affected, they imply 8 to 12 points of poverty in Nepal and the Philippines and 25 to 28 points in Pakistan, against the 5.5 points used here.
+The calculator is below the published simulations in all three cases: its exposure scenario reaches about two fifths to three fifths of the published range for Nepal and the Philippines and about one fifth for Pakistan. These simulations count more channels (lost crops, livestock, wages and higher food prices). Per person affected, they imply 9 to 13 points of poverty in Nepal and the Philippines and 25 to 28 points in Pakistan, against the 5 points used here.
 
-For Myanmar, a household survey run by IFPRI between July and October 2025 found that, in the townships of intensity 7 and above, 22% of households reported a home damaged but livable and 6% a home that was not livable (van Asselt, Win & Aung 2026). The satellite count in the RAPIDA dashboard detects damage in about 0.5% of buildings in the same area. People in damaged homes, and the direct-impact poverty scenario built on them, are therefore likely to be well below what households report.
+**Panel B: poverty observed after the event, or estimated by an independent study.**
+
+| Evidence | Rise in poverty (points) | Calculator coefficient it compares with |
+|---|---|---|
+| Bangladesh, Cyclone Aila, 2009: households in the villages hit hardest, one year later (Akter & Mallick 2013) | 22 to 23 | Direct impact: 3 |
+| Philippines, Eastern Visayas: simulated typhoon of the size of Haiyan, wind damage only (Walsh & Hallegatte 2020) | 3.5 to 3.9 | Exposure: 5 |
+| Mexico, 2000 to 2005: municipalities with a recorded disaster (Rodriguez-Oreggia et al. 2013) | 1.5 to 3.7 | Exposure: 5 |
+| Philippines, Eastern Visayas, official full-year poverty, 2012 against 2015 (Philippine Statistics Authority) | -6.5 (two years later) | Not comparable |
+
+First-year evidence for whole areas runs from 1.5 to 3.9 points, so the exposure coefficient of 5 points is a central-to-high value for an average event; the study it comes from finds 8.1 to 10.1 points in the urban municipalities with the heaviest rainfall, which supports a high scenario of about 10 points. In the villages hit hardest by Cyclone Aila the share of households in poverty rose about seven times the direct-impact coefficient, so the direct-impact scenario is a low reading for people who lost their homes. Official statistics put poverty in Eastern Visayas below its 2012 level by 2015, which supports reading the poverty results as first-year effects.
+
+**Panel C: other checks.**
+
+- **Homes damaged in Myanmar.** A household survey run by IFPRI between July and October 2025 found that, in the townships of intensity 7 and above, 22% of households reported a home damaged but livable and 6% a home that was not livable (van Asselt, Win & Aung 2026; a research note that was not peer reviewed). The satellite count in the RAPIDA dashboard detects damage in about 0.5% of buildings in the same area. People in damaged homes, and the direct-impact poverty scenario built on them, are therefore likely to be well below what households report.
+- **Learning.** Four years after the 2005 earthquake in Pakistan, children living within 20 km of the fault scored 0.31 standard deviations lower than children farther away (Andrabi, Daniels & Das 2023), so the 0.17 used for displaced children is a cautious choice. After the 2011 floods in Thailand, flooded schools scored 0.03 to 0.11 standard deviations lower in most subjects in grades 6 and 9 (Thamtanajit 2020), so children who are not displaced also lose learning and pathway 9 is a low reading for the area as a whole.
+- **Births in a health facility.** After Cyclone Idai in Mozambique, facility births were 20% below the expected level in the districts with the largest share of people affected in the month of the cyclone and back at the expected level by the third month (Fernandes et al. 2022). The result of pathway 3 should be read as an effect of a few months.
 
 ## Limitations
 
@@ -261,7 +278,7 @@ For Myanmar, a household survey run by IFPRI between July and October 2025 found
 | `rapida_sdg_app.py` | The Streamlit app |
 | `rapida_sdg_pipeline.py` | The calculations, also usable from the terminal |
 | `rapida_sdg_report.py` | The one-page PDF summary |
-| `RAPIDA_SDG_calculator_v15.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
+| `RAPIDA_SDG_calculator_v17.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
 | `requirements.txt` | Python packages |
 | `tests/` | Checks that the script reproduces the reference results |
 | `docs/` | Pathway map, app screenshot and an example summary |
@@ -269,28 +286,35 @@ For Myanmar, a household survey run by IFPRI between July and October 2025 found
 ## References
 
 - Akbulut-Yuksel, M. (2014). Children of war: The long-run effects of large-scale physical destruction and warfare on children. *Journal of Human Resources, 49*(3), 634-662. https://doi.org/10.3368/jhr.49.3.634
+- Akter, S., & Mallick, B. (2013). The poverty-vulnerability-resilience nexus: Evidence from Bangladesh. *Ecological Economics, 96*, 114-124. https://doi.org/10.1016/j.ecolecon.2013.10.008
 - Andrabi, T., Daniels, B., & Das, J. (2023). Human capital accumulation and disasters: Evidence from the Pakistan earthquake of 2005. *Journal of Human Resources, 58*(4), 1057-1096. https://doi.org/10.3368/jhr.59.2.0520-10887R1
 - Asian Development Bank. (2013). *Emergency assistance for relief and recovery from Typhoon Yolanda: Summary poverty impact assessment.*
 - Baez, J. E., Lucchetti, L., Genoni, M. E., & Salazar, M. (2017). Gone with the storm: Rainfall shocks and household wellbeing in Guatemala. *The Journal of Development Studies, 53*(8), 1253-1271. https://doi.org/10.1080/00220388.2016.1224853
 - Beegle, K., Dehejia, R. H., & Gatti, R. (2006). Child labor and agricultural shocks. *Journal of Development Economics, 81*(1), 80-96. https://doi.org/10.1016/j.jdeveco.2005.05.003
 - Brown, C., Milke, M., & Seville, E. (2011). Disaster waste management: A review article. *Waste Management, 31*(6), 1085-1098. https://doi.org/10.1016/j.wasman.2011.01.027
 - Federal Emergency Management Agency. (2010). *Debris estimating field guide* (FEMA 329).
+- Fernandes, Q., Augusto, O., Chicumbe, S., Anselmi, L., Wagenaar, B. H., Marlene, R., et al. (2022). Maternal and child health care service disruptions and recovery in Mozambique after Cyclone Idai: An uncontrolled interrupted time series analysis. *Global Health: Science and Practice, 10*(Suppl. 1), e2100796. https://doi.org/10.9745/GHSP-D-21-00796
 - Government of Nepal, National Planning Commission. (2015). *Nepal earthquake 2015: Post disaster needs assessment, Vol. A: Key findings.*
 - Government of Pakistan, Asian Development Bank, European Union, United Nations Development Programme & World Bank. (2022). *Pakistan floods 2022: Post-disaster needs assessment, main report.*
 - Government of the Philippines. (2013). *Reconstruction assistance on Yolanda.*
 - Hill, R. V., & Porter, C. (2017). Vulnerability to drought and food price shocks: Evidence from Ethiopia. *World Development, 96*, 65-77. https://doi.org/10.1016/j.worlddev.2017.02.025
 - Huizinga, J., De Moel, H., & Szewczyk, W. (2017). *Global flood depth-damage functions: Methodology and the database with guidelines* (EUR 28552 EN). Publications Office of the European Union. https://doi.org/10.2760/16510
+- Knippenberg, E., Amadio, M., & Meyer, M. (2024). Poverty impacts of the Pakistan flood 2022. *Economics of Disasters and Climate Change, 8*, 453-471. https://doi.org/10.1007/s41885-024-00155-3
 - Kumar, S., Dansereau, E., & Murray, C. J. (2014). Does distance matter for institutional delivery in rural India? *Applied Economics, 46*(33), 4091-4103. https://doi.org/10.1080/00036846.2014.950836
 - Lain, J., Yama, G. C., & Hoogeveen, J. (2024). *Comparing internally displaced persons with those left behind: Evidence from the Central African Republic* (Policy Research Working Paper No. 10725). World Bank.
 - Masters, S. H., Burstein, R., Amofah, G., Abaogye, P., Kumar, S., & Hanlon, M. (2013). Travel time to maternity care and its effect on utilization in rural Ghana: A multilevel analysis. *Social Science & Medicine, 93*, 147-154. https://doi.org/10.1016/j.socscimed.2013.06.012
 - Oskorouchi, H. R., & Sousa-Poza, A. (2021). Floods, food security, and coping strategies: Evidence from Afghanistan. *Agricultural Economics, 52*(1), 123-140. https://doi.org/10.1111/agec.12610
 - Pape, U. J., & Sharma, A. (2019). *Informing durable solutions for internal displacement in Nigeria, Somalia, South Sudan, and Sudan: Volume A, overview.* World Bank.
+- Philippine Statistics Authority. (2016). *2015 full year official poverty statistics of the Philippines.*
 - Psacharopoulos, G., & Patrinos, H. A. (2018). Returns to investment in education: A decennial review of the global literature. *Education Economics, 26*(5), 445-458. https://doi.org/10.1080/09645292.2018.1484426
+- Rodriguez-Oreggia, E., De la Fuente, A., De la Torre, R., & Moreno, H. A. (2013). Natural disasters, human development and poverty at the municipal level in Mexico. *Journal of Development Studies, 49*(3), 442-455. https://doi.org/10.1080/00220388.2012.700398
 - Sacerdote, B. (2012). When the saints go marching out: Long-term outcomes for student evacuees from Hurricanes Katrina and Rita. *American Economic Journal: Applied Economics, 4*(1), 109-135. https://doi.org/10.1257/app.4.1.109
 - Tegegne, T. K., Chojenta, C., Loxton, D., Smith, R., & Kibret, K. T. (2018). The impact of geographic access on institutional delivery care use in low and middle-income countries: Systematic review and meta-analysis. *PLoS ONE, 13*(8), e0203130. https://doi.org/10.1371/journal.pone.0203130
-- United Nations, Department of Economic and Social Affairs, Population Division. (2017). *Household size and composition around the world* (Population Facts No. 2017/2).
+- Thamtanajit, K. (2020). The impacts of natural disaster on student achievement: Evidence from severe floods in Thailand. *Journal of Developing Areas, 54*(4), 129-143. https://doi.org/10.1353/jda.2020.0042
 - United Nations Office for Disaster Risk Reduction. (2017). *Technical guidance for monitoring and reporting on progress in achieving the global targets of the Sendai Framework for Disaster Risk Reduction.*
+- United Nations, Department of Economic and Social Affairs, Population Division. (2017). *Household size and composition around the world* (Population Facts No. 2017/2).
 - van Asselt, J., Win, H. E., & Aung, Z. W. (2026). *Household-level impacts of the March 2025 earthquake in Myanmar: Findings from the ninth round of the Myanmar Household Welfare Survey* (Strategy Support Program Research Note 128). International Food Policy Research Institute.
+- Walsh, B., & Hallegatte, S. (2020). Measuring natural risks in the Philippines: Socioeconomic resilience and wellbeing losses. *Economics of Disasters and Climate Change, 4*(2), 249-293. https://doi.org/10.1007/s41885-019-00047-x
 
 ## About
 

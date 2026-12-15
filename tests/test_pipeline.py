@@ -34,7 +34,7 @@ def test_myanmar_reference_results(model):
     r = results(model, MYANMAR)
     assert r["People in damaged dwellings (A)"]["value"] == pytest.approx(31840.0, abs=0.5)
     assert r["Additional people in poverty, direct-impact scenario"]["value"] == pytest.approx(955.2, abs=0.1)
-    assert r["Additional people in poverty, exposure scenario"]["value"] == pytest.approx(373925.9, abs=0.1)
+    assert r["Additional people in poverty, exposure scenario"]["value"] == pytest.approx(339932.6, abs=0.1)
     assert r["Debris, in years of normal municipal waste (Y)"]["value"] == pytest.approx(2.93, abs=0.01)
     assert r["Change in the share at minimum proficiency, displaced children"]["value"] == pytest.approx(-2.872, abs=0.001)
     assert r["Displaced people in poverty above the comparison rate"]["value"] == pytest.approx(4800)
