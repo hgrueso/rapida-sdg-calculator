@@ -4,7 +4,7 @@ Reads the standard input template (sheet "Assessments") and the parameter librar
 from the calculator workbook, applies the ten pathways of the methodology to every assessment,
 and writes one tidy table of results. The Streamlit app (rapida_sdg_app.py) uses the same functions.
 
-Usage:  python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v19.xlsx results.csv [--sheet]
+Usage:  python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v20.xlsx results.csv [--sheet]
 
 With --sheet, the results are also written into the workbook as the sheet "Pipeline_results".
 Values typed in the Override column of the Calculator sheet are applied to every assessment.
@@ -245,8 +245,9 @@ def write_sheet(path, rows):
     ws = wb.create_sheet("Pipeline_results", 2)
     ws["A1"] = "Results for all assessments, written by rapida_sdg_pipeline.py"; ws["A1"].font = Font(bold=True, size=14)
     ws["A2"] = f"Static values from the run of {datetime.date.today():%d %B %Y}. Run the script again after changing the Assessments or Parameters sheets."
-    ws["A3"] = "The 95% interval is the confidence interval of the published coefficient, carried through the same formula. Empty where the study reports none."
-    heads = [h for n in names for h in (n, "95% interval")]
+    ws["A3"] = ("This sheet is written by the script and does not update by itself: run the script again after a change. Low and High are the two ends of the 95% confidence "
+                "interval of the published coefficient, carried through the same formula. Empty where the study reports none. The Calculator sheet shows them as live formulas.")
+    heads = [h for n in names for h in (n, "Low (95%)", "High (95%)")]
     for col, head in enumerate(["Pathway", "Result"] + heads + ["Unit", "SDG indicator", "Type of result"], start=1):
         x = ws.cell(4, col, head); x.font = Font(bold=True); x.fill = PatternFill("solid", fgColor="D9E2F3"); x.alignment = Alignment(wrap_text=True, vertical="top")
     key = lambda r: (int(r["pathway"]), re.sub(r" \((RAPIDA ratio|default|census).*\)$", "", r["result"]))
@@ -255,18 +256,19 @@ def write_sheet(path, rows):
         grp = {r["assessment"]: r for r in rows if key(r) == k}; first = next(iter(grp.values()))
         ws.cell(i, 1, k[0]); ws.cell(i, 2, k[1])
         for j, n in enumerate(names):
-            r = grp.get(n); cell = ws.cell(i, 3 + 2 * j); cell.alignment = Alignment(horizontal="right", wrap_text=True, vertical="top")
+            r = grp.get(n); cell = ws.cell(i, 3 + 3 * j); cell.alignment = Alignment(horizontal="right", wrap_text=True, vertical="top")
             if r is None: cell.value = "Needs input"
             elif r["value"] in ("", None): cell.value = r["status"]
             else:
                 v = float(r["value"]); cell.value = v; cell.number_format = "#,##0" if abs(v) >= 100 else "0.00" if abs(v) >= 1 else "0.000"
                 if r.get("low") not in ("", None):
-                    f = (lambda x: f"{x:,.0f}") if abs(v) >= 100 else (lambda x: f"{x:,.2f}") if abs(v) >= 1 else (lambda x: f"{x:.3f}")
-                    x = ws.cell(i, 4 + 2 * j, f"{f(r['low'])} to {f(r['high'])}"); x.alignment = Alignment(horizontal="right", vertical="top"); x.font = Font(color="595959")
-        for j, f in enumerate(("unit", "sdg_indicator", "type_of_result")): ws.cell(i, 3 + 2 * len(names) + j, first[f])
+                    for k, end in enumerate(("low", "high")):
+                        x = ws.cell(i, 4 + 3 * j + k, float(r[end])); x.number_format = cell.number_format
+                        x.alignment = Alignment(horizontal="right", vertical="top"); x.font = Font(color="595959")
+        for j, f in enumerate(("unit", "sdg_indicator", "type_of_result")): ws.cell(i, 3 + 3 * len(names) + j, first[f])
         i += 1
     from openpyxl.utils import get_column_letter
-    widths = [9, 62] + [26, 22] * len(names) + [16, 14, 22]
+    widths = [9, 62] + [26, 12, 12] * len(names) + [16, 14, 22]
     for col, width in enumerate(widths, start=1): ws.column_dimensions[get_column_letter(col)].width = width
     ws.freeze_panes = "C5"
     wb.save(path)

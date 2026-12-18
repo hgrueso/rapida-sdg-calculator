@@ -5,7 +5,7 @@ This tool turns the results of a RAPIDA rapid crisis assessment into indicative 
 It comes in three forms that use the same formulas and give the same numbers:
 
 - an **app** (`rapida_sdg_app.py`) where you pick an assessment, change inputs or coefficients, and download a one-page summary for decision makers;
-- an **Excel calculator** (`RAPIDA_SDG_calculator_v19.xlsx`) with all inputs, parameters, evidence and formulas visible;
+- an **Excel calculator** (`RAPIDA_SDG_calculator_v20.xlsx`) with all inputs, parameters, evidence and formulas visible;
 - a **script** (`rapida_sdg_pipeline.py`) that runs every assessment in the workbook at once.
 
 The results are **indicative scenarios to support recovery planning and prioritisation**. They are not measurements, and their accuracy depends on how well the evidence fits the population assessed. See [Limitations](#limitations).
@@ -57,7 +57,7 @@ On Windows: `cd rapida-sdg-calculator; git pull; .\.venv\Scripts\python.exe -m s
 
 ## How to use it
 
-1. **Choose an assessment** in the sidebar. The workbook comes with the Myanmar earthquake of March 2025, the Nepal floods of August 2026 and three benchmark disasters used for validation. Choose "Blank assessment" to type in your own numbers.
+1. **Choose an assessment** in the sidebar. The workbook comes with three RAPIDA assessments (the Myanmar earthquake of March 2025, the Pakistan floods of August 2025 and the Nepal floods of August 2026) and three benchmark disasters used for validation. Choose "Blank assessment" to type in your own numbers.
 2. **Inputs tab.** The RAPIDA numbers and the baselines, grouped by the formula that uses them. Change any value, or leave it empty when it is not available. Pathways that lack an input are skipped and the missing input is named.
 3. **Parameters tab.** One coefficient per pathway, with the paper it comes from and how well that paper matches the country. Change "Value used" to test another value. The result is then labelled as overridden. The "95% interval" column shows the confidence interval the paper reports for its coefficient.
 4. **Results tab.** All SDG results, each with a low and a high value where the paper reports an interval (see [Low and high values](#low-and-high-values)), and two downloads: a **one-page PDF summary for decision makers** and a CSV with every result.
@@ -234,20 +234,20 @@ The intervals are in columns O to Q of the `Parameters` sheet, with the table or
 
 ## Adding an assessment
 
-Open `RAPIDA_SDG_calculator_v19.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
+Open `RAPIDA_SDG_calculator_v20.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
 
 ## Running the script
 
 The script runs every assessment in the workbook and writes one tidy table. With `--sheet` it also refreshes the `Pipeline_results` sheet. Close the workbook in Excel first.
 
 ```bash
-python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v19.xlsx pipeline_results.csv --sheet
+python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v20.xlsx pipeline_results.csv --sheet
 ```
 
 To write the PDF summary of one assessment from the terminal:
 
 ```bash
-python rapida_sdg_report.py RAPIDA_SDG_calculator_v19.xlsx "Myanmar earthquake, March 2025" summary.pdf
+python rapida_sdg_report.py RAPIDA_SDG_calculator_v20.xlsx "Myanmar earthquake, March 2025" summary.pdf
 ```
 
 To run the tests:
@@ -299,7 +299,7 @@ How to read it:
 | `rapida_sdg_app.py` | The Streamlit app |
 | `rapida_sdg_pipeline.py` | The calculations, also usable from the terminal |
 | `rapida_sdg_report.py` | The one-page PDF summary |
-| `RAPIDA_SDG_calculator_v19.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
+| `RAPIDA_SDG_calculator_v20.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
 | `requirements.txt` | Python packages |
 | `tests/` | Checks that the script reproduces the reference results |
 | `docs/` | Pathway map, app screenshot and an example summary |

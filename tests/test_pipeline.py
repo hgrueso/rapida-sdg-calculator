@@ -98,6 +98,15 @@ def test_odds_ratio_interval_is_ordered(model):
     assert r["low"] < r["value"] < r["high"] < 0                                    # Masters et al.: 0.80, 95% interval 0.69 to 0.93
 
 
+def test_pakistan_2025_runs_the_cropland_pathways(model):
+    r = results(model, "Pakistan floods, August 2025")
+    loss = 36.5 / 291.9 * 100                                                       # flooded cropland over cropland within 2 km of the flood
+    assert r["Crop loss"]["value"] == pytest.approx(loss)
+    c = r["Change in consumption of farming households"]
+    assert c["value"] == pytest.approx(-0.3 * loss) and c["low"] < c["value"] < c["high"] < 0
+    assert r["People in damaged dwellings (A)"]["value"] == pytest.approx(30 * 6.3)
+
+
 def test_pdf_summary_is_written(model):
     a = model.assessments[MYANMAR]
     rows = eng.run(MYANMAR, a, model.params)
