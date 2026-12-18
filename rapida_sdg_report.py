@@ -1,7 +1,7 @@
 """One-page PDF summary of an assessment, written for decision makers.
 
 build_pdf(...) returns the PDF as bytes. The app offers it as a download; from the terminal:
-    python rapida_sdg_report.py RAPIDA_SDG_calculator_v18.xlsx "Myanmar earthquake, March 2025" summary.pdf
+    python rapida_sdg_report.py RAPIDA_SDG_calculator_v19.xlsx "Myanmar earthquake, March 2025" summary.pdf
 """
 import datetime
 import io
@@ -16,7 +16,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 REPO_URL = "https://github.com/hgrueso/rapida-sdg-calculator"
 INTERNAL_REF = "UNDP Crisis Bureau, RAPIDA Crisis-to-SDG Impact Model: methodology note (internal document, December 2026)"
-VERSION = "18"
+VERSION = "19"
 
 NAVY, GREY, LIGHT, GREEN = colors.HexColor("#1F3864"), colors.HexColor("#595959"), colors.HexColor("#F2F2F2"), colors.HexColor("#E2F0D9")
 BASE = dict(fontName="Helvetica", fontSize=9, leading=11.5, textColor=colors.black)
@@ -70,6 +70,14 @@ def sdg_lines(rows):
         by[name] = r
     val = lambda k: by[k]["value"] if k in by and by[k]["status"] == "Computed" else None
     why = lambda k: by[k]["status"].replace("Needs input: ", "") if k in by and by[k]["status"].startswith("Needs input") else None
+
+    def rng(k, digits=0, sign=False, unit=""):
+        """'low to high' for a result whose coefficient has a published 95% interval, else None."""
+        r = by.get(k)
+        if not r or r["status"] != "Computed" or r.get("low") in ("", None):
+            return None
+        return f"{_n(r['low'], digits, sign)} to {_n(r['high'], digits, sign)}{unit}"
+    span = lambda *parts: (" 95% range: " + "; ".join(p for p in parts if p) + ".") if any(parts) else ""
     lines, missing = [], []
 
     aff, rate = val("People directly affected"), val("Deaths, missing and directly affected per 100,000")
@@ -87,6 +95,8 @@ def sdg_lines(rows):
         else:
             text = f"{_n(lo if lo is not None else hi)} more people below the poverty line within a year"
             how = "Only people in damaged homes." if lo is not None else "Everyone living in the affected area."
+        a, b = rng("Additional people in poverty, direct-impact scenario"), rng("Additional people in poverty, exposure scenario")
+        how += span(a and f"{a} (damaged homes)", b and f"{b} (affected area)")
         lines.append(("1.2.1", "Poverty", text, "Estimate", how))
     else:
         missing.append(("Poverty (SDG 1.2.1)", why("Additional people in poverty, exposure scenario")))
@@ -96,7 +106,7 @@ def sdg_lines(rows):
     got = next(((k, v) for k, v in births if v is not None), None)
     if got:
         lines.append(("3.1.2", "Births with skilled care", f"{_n(got[1], 1, True)} percentage points in births that take place in a health facility", "Proxy",
-                      "From the longer trip to a working health facility after the event."))
+                      "From the longer trip to a working health facility after the event." + span(rng(got[0], 1, True))))
     else:
         missing.append(("Births in a health facility (SDG 3.1.2)", why(births[0][0])))
 
@@ -110,27 +120,27 @@ def sdg_lines(rows):
     ds = val("Change in years of schooling")
     if ds is not None:
         lines.append(("4.1.2", "Completing school", f"{_n(ds, 3, True)} years of schooling for children in the area, over the long term", "Proxy",
-                      "Based on one study of cities destroyed in war, so it carries wide uncertainty."))
+                      "Based on one study of cities destroyed in war, so it carries wide uncertainty." + span(rng("Change in years of schooling", 3, True))))
         de, dw, dm = val("Change in adult earnings of the same children"), val("Change in adult earnings, women"), val("Change in adult earnings, men")
         if de is not None:
             by_sex = f" (women {_n(dw, 2, True)}%, men {_n(dm, 2, True)}%)" if dw is not None and dm is not None else ""
-            lines.append(("8.5.1", "Earnings", f"{_n(de, 2, True)}% in the adult earnings of the same children{by_sex}", "Proxy", "Long-term effect of the schooling loss."))
+            lines.append(("8.5.1", "Earnings", f"{_n(de, 2, True)}% in the adult earnings of the same children{by_sex}", "Proxy", "Long-term effect of the schooling loss." + span(rng("Change in adult earnings of the same children", 2, True, "%"))))
     else:
         missing.append(("Schooling and earnings (SDG 4.1.2 and 8.5.1)", why("Change in years of schooling")))
 
     loss, dc, hrs = val("Crop loss"), val("Change in consumption of farming households"), val("Rise in children's working hours, no buffer")
     if dc is not None:
         lines.append(("1.2.1", "Poverty in farming households", f"{_n(dc, 1, True)}% in the consumption of farming households, after a crop loss of {_n(loss, 0)}%", "Proxy",
-                      "Cropland area stands in for the harvest lost."))
+                      "Cropland area stands in for the harvest lost." + span(rng("Change in consumption of farming households", 1, True, "%"))))
         if hrs is not None:
-            lines.append(("8.7.1", "Child labour", f"Children in farming households work {_n(hrs, 0, True)}% more hours", "Proxy", "Where households have no savings or credit to fall back on."))
+            lines.append(("8.7.1", "Child labour", f"Children in farming households work {_n(hrs, 0, True)}% more hours", "Proxy", "Where households have no savings or credit to fall back on." + span(rng("Rise in children's working hours, no buffer", 0, True, "%"))))
     else:
         missing.append(("Farming households and child labour (SDG 1.2.1 and 8.7.1)", why("Crop loss")))
 
     dm_, kids = val("Change in the share at minimum proficiency, displaced children"), val("Displaced children")
     if dm_ is not None:
         who = f" ({_n(kids)} displaced children)" if kids is not None else ""
-        lines.append(("4.1.1", "Learning", f"{_n(dm_, 1, True)} percentage points in the share of displaced children who reach minimum proficiency{who}", "Proxy", "Effect in the first year after displacement."))
+        lines.append(("4.1.1", "Learning", f"{_n(dm_, 1, True)} percentage points in the share of displaced children who reach minimum proficiency{who}", "Proxy", "Effect in the first year after displacement." + span(rng("Change in the share at minimum proficiency, displaced children", 1, True))))
     else:
         missing.append(("Learning of displaced children (SDG 4.1.1)", why("Change in the share at minimum proficiency, displaced children")))
 
@@ -147,7 +157,7 @@ def sdg_lines(rows):
 def build_pdf(country, event, inputs, variables, rows, overrides=None, params=None, assessment=None, repo_url=REPO_URL, today=None):
     today = today or datetime.date.today()
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=14 * mm, bottomMargin=14 * mm,
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=11 * mm, bottomMargin=11 * mm,
                             title=f"Crisis-to-SDG impact summary: {country or assessment or ''}", author="RAPIDA Crisis-to-SDG calculator")
     W = A4[0] - 32 * mm
     P = lambda text, style="cell": Paragraph(_t(text), S[style])
@@ -172,7 +182,7 @@ def build_pdf(country, event, inputs, variables, rows, overrides=None, params=No
         data = [[P("SDG indicator", "head"), P("Projected effect", "head"), P("Type", "head"), P("Basis", "head")]]
         for code, title, text, typ, how in lines:
             data.append([P(f"{code}  {title}", "cellb"), P(text), P(typ), P(how, "small")])
-        story.append(Table(data, colWidths=[W * 0.21, W * 0.41, W * 0.10, W * 0.28], repeatRows=1,
+        story.append(Table(data, colWidths=[W * 0.20, W * 0.36, W * 0.09, W * 0.35], repeatRows=1,
                            style=TableStyle(grid + [("BACKGROUND", (1, 1), (1, -1), GREEN)])))
         story.append(Spacer(1, 1.5 * mm))
         story.append(P("Type. Estimate: expressed in the unit of the SDG indicator. Proxy: a quantity that drives the indicator, such as consumption, test scores or working hours. "
@@ -187,7 +197,9 @@ def build_pdf(country, event, inputs, variables, rows, overrides=None, params=No
     notes = ["They are indicative scenarios for recovery planning and prioritisation, not measurements.",
              "They apply relationships found in published studies of other crises. Their accuracy depends on how well that evidence fits this country.",
              "Each line describes a different effect on a different group of people, so the figures should not be added up.",
-             "They have not yet been tested against data collected after this event."]
+             "They have not yet been tested against data collected after this event.",
+             "The 95% range is the confidence interval of the coefficient in the source study. It leaves out the uncertainty of applying that study to this country. "
+             "A range that includes zero means the study cannot rule out no effect."]
     if overrides and params:
         names = {p["id"]: p["pathway"] for p in params}
         notes.append("Coefficients changed from their default value for this summary: " + "; ".join(f"{names.get(k, k)} = {v:g}" for k, v in overrides.items()) + ".")

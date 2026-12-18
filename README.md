@@ -5,7 +5,7 @@ This tool turns the results of a RAPIDA rapid crisis assessment into indicative 
 It comes in three forms that use the same formulas and give the same numbers:
 
 - an **app** (`rapida_sdg_app.py`) where you pick an assessment, change inputs or coefficients, and download a one-page summary for decision makers;
-- an **Excel calculator** (`RAPIDA_SDG_calculator_v18.xlsx`) with all inputs, parameters, evidence and formulas visible;
+- an **Excel calculator** (`RAPIDA_SDG_calculator_v19.xlsx`) with all inputs, parameters, evidence and formulas visible;
 - a **script** (`rapida_sdg_pipeline.py`) that runs every assessment in the workbook at once.
 
 The results are **indicative scenarios to support recovery planning and prioritisation**. They are not measurements, and their accuracy depends on how well the evidence fits the population assessed. See [Limitations](#limitations).
@@ -19,12 +19,13 @@ The results are **indicative scenarios to support recovery planning and prioriti
 3. [How it works](#how-it-works)
 4. [The formulas](#the-formulas)
 5. [How coefficients are chosen](#how-coefficients-are-chosen)
-6. [Adding an assessment](#adding-an-assessment)
-7. [Running the script](#running-the-script)
-8. [Validation against published estimates](#validation-against-published-estimates)
-9. [Limitations](#limitations)
-10. [What is in this repository](#what-is-in-this-repository)
-11. [References](#references)
+6. [Low and high values](#low-and-high-values)
+7. [Adding an assessment](#adding-an-assessment)
+8. [Running the script](#running-the-script)
+9. [Validation against published estimates](#validation-against-published-estimates)
+10. [Limitations](#limitations)
+11. [What is in this repository](#what-is-in-this-repository)
+12. [References](#references)
 
 ## Run the app on your laptop
 
@@ -58,8 +59,8 @@ On Windows: `cd rapida-sdg-calculator; git pull; .\.venv\Scripts\python.exe -m s
 
 1. **Choose an assessment** in the sidebar. The workbook comes with the Myanmar earthquake of March 2025, the Nepal floods of August 2026 and three benchmark disasters used for validation. Choose "Blank assessment" to type in your own numbers.
 2. **Inputs tab.** The RAPIDA numbers and the baselines, grouped by the formula that uses them. Change any value, or leave it empty when it is not available. Pathways that lack an input are skipped and the missing input is named.
-3. **Parameters tab.** One coefficient per pathway, with the paper it comes from and how well that paper matches the country. Change "Value used" to test another value. The result is then labelled as overridden.
-4. **Results tab.** All SDG results, with two downloads: a **one-page PDF summary for decision makers** and a CSV with every result.
+3. **Parameters tab.** One coefficient per pathway, with the paper it comes from and how well that paper matches the country. Change "Value used" to test another value. The result is then labelled as overridden. The "95% interval" column shows the confidence interval the paper reports for its coefficient.
+4. **Results tab.** All SDG results, each with a low and a high value where the paper reports an interval (see [Low and high values](#low-and-high-values)), and two downloads: a **one-page PDF summary for decision makers** and a CSV with every result.
 5. **All assessments tab.** Every assessment in the workbook side by side.
 
 The PDF summary states the country and the event, lists the RAPIDA indicators, gives the SDG results in plain language, and explains how to read them. An example is in [`docs/example_summary_myanmar.pdf`](docs/example_summary_myanmar.pdf).
@@ -207,22 +208,46 @@ $g = 8$ points is an assumed gap in the poverty rate between displaced people an
 
 The parameter library (sheet `Parameters`) can hold several papers for one pathway. For each pathway the tool scores every candidate: 2 points if the paper comes from the same World Bank region as the assessment, 1 point if it comes from the same setting (urban, rural or mixed), and a small bonus for a stronger research design. A global average scores 1.5, so it is used ahead of an estimate from another region. The highest score wins, and each result carries a label, from "Same region and setting" to "Other region and setting", so the reader sees how far the evidence travels. Any coefficient can be replaced in the app or in the Override column of the Excel calculator.
 
+## Low and high values
+
+Every result has a central value. Next to it, the Excel calculator, the app and the script show a low and a high value where the source study reports a standard error or a 95% confidence interval for its coefficient. The tool runs the same formula with the two ends of that interval. Nothing else is assumed.
+
+| Coefficient | Central | 95% interval | Where it comes from |
+|---|---|---|---|
+| Poverty, direct impact (pathway 2) | 3 points | 1.2 to 4.8 | Oskorouchi & Sousa-Poza (2021), Table 6: standard error 0.9 points |
+| Poverty, exposure (pathway 2) | 5 points | -0.1 to 10.1 | Baez et al. (2017), Table 2: standard error 2.6 points |
+| Facility births per extra hour of travel (pathway 3) | odds x 0.80 | 0.69 to 0.93 | Masters et al. (2013), as published |
+| Facility births, 60-minute walking catchment (pathway 3) | odds ratio 3.30 | 1.97 to 5.53 | Tegegne et al. (2018), as published |
+| Facility births per km (pathway 3, alternative) | -1.6 points | -2.2 to -1.0 | Kumar et al. (2014): standard error 0.3 points |
+| Schooling per cubic metre of rubble per person (pathway 5) | -0.0267 years | -0.0516 to -0.0018 | Akbulut-Yuksel (2014), Table 3: standard error 0.0127 |
+| Consumption per point of crop loss (pathway 7) | -0.3% | -0.40 to -0.20 | Hill & Porter (2017): t statistic 6.03 |
+| Children's working hours after a crop loss (pathway 8) | +30% | 2 to 58 | Beegle et al. (2006), Table 4: 6.08 hours, standard error 2.87 |
+| Test scores of displaced children (pathway 9) | -0.17 standard deviations | -0.25 to -0.09 | Sacerdote (2012), Table 5: standard error 0.042 |
+
+How to read them:
+
+- **What the range covers.** How precisely the source study measured its coefficient. An interval that includes zero, as for the exposure scenario of poverty, means the study cannot rule out no effect.
+- **What it leaves out.** How well a study from one country fits another, and how accurate the RAPIDA inputs are. These are probably larger, which is why the tool also shows scenarios and the validation below.
+- **Where there is none.** Pathways 1 and 4 are counts with no coefficient. Returns to schooling (pathway 6) are an average of many studies, so the earnings range reflects the schooling coefficient only. The poverty gap of displaced people (pathway 10) is shown as three scenarios. A coefficient typed by the user has no interval.
+
+The intervals are in columns O to Q of the `Parameters` sheet, with the table or page they come from.
+
 ## Adding an assessment
 
-Open `RAPIDA_SDG_calculator_v18.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
+Open `RAPIDA_SDG_calculator_v19.xlsx`, go to the `Assessments` sheet and fill the "New assessment" pair of columns (value and source). Inputs are grouped in boxes by formula. Region and setting are picked from a list. Save the workbook and either restart the app or upload the workbook in the app's sidebar. In Excel itself, choose the assessment in cell B4 of the `Calculator` sheet. To test another region or setting, pick it from the lists in C6 and C7; the parameters update automatically.
 
 ## Running the script
 
 The script runs every assessment in the workbook and writes one tidy table. With `--sheet` it also refreshes the `Pipeline_results` sheet. Close the workbook in Excel first.
 
 ```bash
-python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v18.xlsx pipeline_results.csv --sheet
+python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v19.xlsx pipeline_results.csv --sheet
 ```
 
 To write the PDF summary of one assessment from the terminal:
 
 ```bash
-python rapida_sdg_report.py RAPIDA_SDG_calculator_v18.xlsx "Myanmar earthquake, March 2025" summary.pdf
+python rapida_sdg_report.py RAPIDA_SDG_calculator_v19.xlsx "Myanmar earthquake, March 2025" summary.pdf
 ```
 
 To run the tests:
@@ -233,21 +258,21 @@ pip install pytest && pytest
 
 ## Validation against published estimates
 
-The `Validation` sheet of the workbook lists the studies that measured or simulated the same effects, one row each, with the published effect next to what the calculator gives. Every number was checked against the source document.
+The `Validation` sheet of the workbook lists the studies that measured or simulated the same effects, one row each, with the published effect next to what the calculator gives and the calculator's 95% interval. Every number was checked against the source document.
 
-| SDG indicator | Study | Event | Kind of evidence | Published effect | Calculator | Calculator as % of published |
-|---|---|---|---|---|---|---|
-| 1.2.1 Poverty, whole affected area | Rodriguez-Oreggia et al. (2013) | Any recorded disaster, Mexico, 2000 to 2005 | Observed | +3.0 points (1.5 to 3.7) | +5 points | 167% |
-| | Walsh & Hallegatte (2020) | Typhoon of the size of Haiyan, Eastern Visayas | Model | +3.9 points | +5 points | 128% |
-| | Government of Nepal (2015), PDNA | Earthquake, Nepal, 2015 | Simulation right after the event | +10.5 points (700,000 to 980,000 people) | +5 points (400,000 people) | 48% |
-| | Government of the Philippines (2013); ADB (2013) | Typhoon Haiyan, 2013 | Simulation right after the event | +10.8 points (1.0 to 1.64 million people) | +5 points (610,000 people) | 46% |
-| | Government of Pakistan (2022), PDNA; Knippenberg et al. (2024) | Floods, Pakistan, 2022 | Simulation right after the event | +26.5 points (8.4 to 9.1 million people) | +5 points (1.65 million people) | 19% |
-| | Philippine Statistics Authority (2016) | Eastern Visayas, 2015 against 2012 | Observed, two years later | -6.5 points | Not estimated (first year only) | |
-| 1.2.1 Poverty, households hit hardest | Akter & Mallick (2013) | Cyclone Aila, Bangladesh, 2009 | Observed | +22 points | +3 points | 14% |
-| 4.1.1 Learning | Andrabi, Daniels & Das (2023) | Earthquake, Pakistan, 2005 | Observed | -0.31 standard deviations | -0.17 | 55% |
-| | Thamtanajit (2020) | Floods, Thailand, 2011 | Observed | -0.03 to -0.11 standard deviations in flooded schools | Not estimated (displaced children only) | |
-| 3.1.2 Births in a health facility | Fernandes et al. (2022) | Cyclone Idai, Mozambique, 2019 | Observed | -20% in the districts hit hardest, for under three months | -14% for one extra hour of travel (Myanmar baseline) | 68% |
-| Homes damaged (input check) | van Asselt, Win & Aung (2026), not peer reviewed | Earthquake, Myanmar, 2025 | Observed (survey) | 28% of homes | 0.5% of buildings (satellite count) | 2% |
+| SDG indicator | Study | Event | Kind of evidence | Published effect | Calculator (95% interval) | Calculator as % of published | Published inside the interval? |
+|---|---|---|---|---|---|---|---|
+| 1.2.1 Poverty, whole affected area | Rodriguez-Oreggia et al. (2013) | Any recorded disaster, Mexico, 2000 to 2005 | Observed | +3.0 points (1.5 to 3.7) | +5 points (-0.1 to 10.1) | 167% | Yes |
+| | Walsh & Hallegatte (2020) | Typhoon of the size of Haiyan, Eastern Visayas | Model | +3.9 points | +5 points (-0.1 to 10.1) | 128% | Yes |
+| | Government of Nepal (2015), PDNA | Earthquake, Nepal, 2015 | Simulation right after the event | +10.5 points (700,000 to 980,000 people) | +5 points (-0.1 to 10.1; 400,000 people) | 48% | No: 4% beyond the upper end |
+| | Government of the Philippines (2013); ADB (2013) | Typhoon Haiyan, 2013 | Simulation right after the event | +10.8 points (1.0 to 1.64 million people) | +5 points (-0.1 to 10.1; 610,000 people) | 46% | No: 7% beyond the upper end |
+| | Government of Pakistan (2022), PDNA; Knippenberg et al. (2024) | Floods, Pakistan, 2022 | Simulation right after the event | +26.5 points (8.4 to 9.1 million people) | +5 points (-0.1 to 10.1; 1.65 million people) | 19% | No: 2.6 times the upper end |
+| | Philippine Statistics Authority (2016) | Eastern Visayas, 2015 against 2012 | Observed, two years later | -6.5 points | Not estimated (first year only) | | |
+| 1.2.1 Poverty, households hit hardest | Akter & Mallick (2013) | Cyclone Aila, Bangladesh, 2009 | Observed | +22 points | +3 points (1.2 to 4.8) | 14% | No: 4.6 times the upper end |
+| 4.1.1 Learning | Andrabi, Daniels & Das (2023) | Earthquake, Pakistan, 2005 | Observed | -0.31 standard deviations | -0.17 (-0.25 to -0.09) | 55% | No: 23% beyond the lower end |
+| | Thamtanajit (2020) | Floods, Thailand, 2011 | Observed | -0.03 to -0.11 standard deviations in flooded schools | Not estimated (displaced children only) | | |
+| 3.1.2 Births in a health facility | Fernandes et al. (2022) | Cyclone Idai, Mozambique, 2019 | Observed | -20% in the districts hit hardest, for under three months | -14% for one extra hour of travel (-22% to -5%; Myanmar baseline) | 68% | Yes |
+| Homes damaged (input check) | van Asselt, Win & Aung (2026), not peer reviewed | Earthquake, Myanmar, 2025 | Observed (survey) | 28% of homes | 0.5% of buildings (satellite count) | 2% | No interval |
 
 How to read it:
 
@@ -255,7 +280,8 @@ How to read it:
 - **Poverty among the households hit hardest.** One study finds 22 points and the calculator uses 3, so the direct-impact scenario is a floor.
 - **Learning and births in a health facility.** The calculator is the same order of magnitude as the studies and somewhat lower.
 - **Why studies differ.** Mainly because of who is counted (everyone in the area, or the households hit hardest), when (weeks, one year or two years after), and whether the number was simulated right after the event or measured later.
-- **What this suggests.** Keep 5 points as the central exposure value, and show a high scenario of about 10 points for severe events and about 20 points for people who lose their homes.
+- **What this suggests.** Keep 5 points as the central exposure value, and show a high scenario of about 10 points for severe events and about 20 points for people who lose their homes. Ten points is also the upper end of the interval of the exposure coefficient.
+- **What the interval explains.** The two independent studies fall inside the interval of the exposure coefficient, and Nepal and the Philippines sit just above its upper end. Pakistan is 2.6 times the upper end, so the precision of the coefficient does not explain it. What explains it is what the Pakistan figure counts: a national simulation with lost harvests, livestock and higher food prices, no relief, in districts that were already the poorest.
 
 ## Limitations
 
@@ -273,7 +299,7 @@ How to read it:
 | `rapida_sdg_app.py` | The Streamlit app |
 | `rapida_sdg_pipeline.py` | The calculations, also usable from the terminal |
 | `rapida_sdg_report.py` | The one-page PDF summary |
-| `RAPIDA_SDG_calculator_v18.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
+| `RAPIDA_SDG_calculator_v19.xlsx` | Workbook: calculator, assessments, parameters, validation and evidence |
 | `requirements.txt` | Python packages |
 | `tests/` | Checks that the script reproduces the reference results |
 | `docs/` | Pathway map, app screenshot and an example summary |

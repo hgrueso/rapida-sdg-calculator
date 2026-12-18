@@ -4,10 +4,14 @@ Reads the standard input template (sheet "Assessments") and the parameter librar
 from the calculator workbook, applies the ten pathways of the methodology to every assessment,
 and writes one tidy table of results. The Streamlit app (rapida_sdg_app.py) uses the same functions.
 
-Usage:  python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v18.xlsx results.csv [--sheet]
+Usage:  python rapida_sdg_pipeline.py RAPIDA_SDG_calculator_v19.xlsx results.csv [--sheet]
 
 With --sheet, the results are also written into the workbook as the sheet "Pipeline_results".
 Values typed in the Override column of the Calculator sheet are applied to every assessment.
+
+Each result also carries a low and a high value where the source study reports a standard error or a 95% confidence
+interval for its coefficient (columns Low and High of the Parameters sheet). The interval is the same formula run with
+the two ends of the published interval. It reflects the precision of the study only.
 """
 import csv, math, re, sys
 from collections import namedtuple
@@ -43,8 +47,9 @@ def load(path):
     params = []
     for r in wb["Parameters"].iter_rows(min_row=2, values_only=True):
         if r[0] and num(r[7]):
+            low, high = (float(r[i]) if len(r) > i and num(r[i]) else None for i in (14, 15))    # 95% interval of the coefficient, where published
             params.append(dict(id=r[0], pathway=r[1], paper=r[2], country=r[3], region=r[4], setting=r[5], coef=float(r[7]), unit=r[8],
-                               form=r[9] or "Linear", priority=float(r[11] or 1)))
+                               form=r[9] or "Linear", priority=float(r[11] or 1), low=low, high=high))
     overrides = {}
     if "Calculator" in wb.sheetnames:                                    # column K holds the parameter id, column H the override
         for r in wb["Calculator"].iter_rows(min_col=8, max_col=11, values_only=True):
@@ -68,10 +73,11 @@ def choose(params, region, setting, overrides=None):
         else:
             label = {(True, True): "Same region and setting", (True, False): "Same region, other setting",
                      (False, True): "Other region, same setting", (False, False): "Other region and setting"}[(best["region"] == region, best["setting"] == setting)]
-        value = best["coef"]
-        if overrides.get(pid) is not None:
-            value, label = float(overrides[pid]), "Overridden by the user"
-        out[pid] = dict(best, value=value, default=best["coef"], label=label)
+        value, low, high = best["coef"], best.get("low"), best.get("high")
+        if overrides.get(pid) is not None:                               # a value typed by the user has no published interval
+            value, label, low, high = float(overrides[pid]), "Overridden by the user", None, None
+        out[pid] = dict(best, value=value, default=best["coef"], label=label, low=value if low is None else low, high=value if high is None else high,
+                        has_interval=low is not None and high is not None)
     return out
 
 
@@ -96,16 +102,27 @@ def validate(a):
 
 
 def run(name, a, params, overrides=None):
-    """All results for one assessment, as a list of dictionaries. a: dictionary of inputs by key."""
+    """All results for one assessment, as a list of dictionaries. a: dictionary of inputs by key.
+    Each row has the central value and, where the coefficient has a published 95% interval, low and high."""
     P = choose(params, a.get("region"), a.get("setting"), overrides)
+    rows, lows, highs = (_calc(name, a, P, end) for end in ("value", "low", "high"))
+    for r, lo, hi in zip(rows, lows, highs):                             # the same formulas, with every coefficient at one end of its interval
+        v1, v2 = lo["value"], hi["value"]
+        if num(r["value"]) and num(v1) and num(v2) and abs(v1 - v2) > 1e-12 * max(1, abs(v1)):
+            r["low"], r["high"] = min(v1, v2), max(v1, v2)
+    return rows
+
+
+def _calc(name, a, P, end="value"):
+    """One pass of all formulas. end: which end of each coefficient's interval to use ("value" is the central estimate)."""
     g = lambda k: a.get(k) if num(a.get(k)) else None
-    c = lambda pid: P[pid]["value"]
+    c = lambda pid: P[pid][end]
     out = []
 
     def add(pathway, result, unit, sdg, typ, pid, needs, msg, fn):
         """needs: input keys that must be filled (zero counts as filled). fn returns the value, or a 'Needs input' text."""
         par = P.get(pid)
-        row = dict(assessment=name, pathway=pathway, result=result, value="", unit=unit, sdg_indicator=sdg, type_of_result=typ, status="Computed",
+        row = dict(assessment=name, pathway=pathway, result=result, value="", low="", high="", unit=unit, sdg_indicator=sdg, type_of_result=typ, status="Computed",
                    parameter=par["paper"] if par else "", parameter_value=par["value"] if par else "", match=par["label"] if par else "")
         if any(g(k) is None for k in needs):
             row["status"] = "Needs input: " + msg
@@ -228,7 +245,9 @@ def write_sheet(path, rows):
     ws = wb.create_sheet("Pipeline_results", 2)
     ws["A1"] = "Results for all assessments, written by rapida_sdg_pipeline.py"; ws["A1"].font = Font(bold=True, size=14)
     ws["A2"] = f"Static values from the run of {datetime.date.today():%d %B %Y}. Run the script again after changing the Assessments or Parameters sheets."
-    for col, head in enumerate(["Pathway", "Result"] + names + ["Unit", "SDG indicator", "Type of result"], start=1):
+    ws["A3"] = "The 95% interval is the confidence interval of the published coefficient, carried through the same formula. Empty where the study reports none."
+    heads = [h for n in names for h in (n, "95% interval")]
+    for col, head in enumerate(["Pathway", "Result"] + heads + ["Unit", "SDG indicator", "Type of result"], start=1):
         x = ws.cell(4, col, head); x.font = Font(bold=True); x.fill = PatternFill("solid", fgColor="D9E2F3"); x.alignment = Alignment(wrap_text=True, vertical="top")
     key = lambda r: (int(r["pathway"]), re.sub(r" \((RAPIDA ratio|default|census).*\)$", "", r["result"]))
     i = 5
@@ -236,15 +255,18 @@ def write_sheet(path, rows):
         grp = {r["assessment"]: r for r in rows if key(r) == k}; first = next(iter(grp.values()))
         ws.cell(i, 1, k[0]); ws.cell(i, 2, k[1])
         for j, n in enumerate(names):
-            r = grp.get(n); cell = ws.cell(i, 3 + j); cell.alignment = Alignment(horizontal="right", wrap_text=True, vertical="top")
+            r = grp.get(n); cell = ws.cell(i, 3 + 2 * j); cell.alignment = Alignment(horizontal="right", wrap_text=True, vertical="top")
             if r is None: cell.value = "Needs input"
             elif r["value"] in ("", None): cell.value = r["status"]
             else:
                 v = float(r["value"]); cell.value = v; cell.number_format = "#,##0" if abs(v) >= 100 else "0.00" if abs(v) >= 1 else "0.000"
-        for j, f in enumerate(("unit", "sdg_indicator", "type_of_result")): ws.cell(i, 3 + len(names) + j, first[f])
+                if r.get("low") not in ("", None):
+                    f = (lambda x: f"{x:,.0f}") if abs(v) >= 100 else (lambda x: f"{x:,.2f}") if abs(v) >= 1 else (lambda x: f"{x:.3f}")
+                    x = ws.cell(i, 4 + 2 * j, f"{f(r['low'])} to {f(r['high'])}"); x.alignment = Alignment(horizontal="right", vertical="top"); x.font = Font(color="595959")
+        for j, f in enumerate(("unit", "sdg_indicator", "type_of_result")): ws.cell(i, 3 + 2 * len(names) + j, first[f])
         i += 1
     from openpyxl.utils import get_column_letter
-    widths = [9, 62] + [26] * len(names) + [16, 14, 22]
+    widths = [9, 62] + [26, 22] * len(names) + [16, 14, 22]
     for col, width in enumerate(widths, start=1): ws.column_dimensions[get_column_letter(col)].width = width
     ws.freeze_panes = "C5"
     wb.save(path)

@@ -73,6 +73,31 @@ def test_unknown_region_uses_the_global_return(model):
     assert chosen["P6"]["region"] == "Global" and chosen["P6"]["value"] == pytest.approx(8.8)
 
 
+def test_interval_follows_the_published_standard_error(model):
+    r = results(model, MYANMAR)
+    exp = r["Additional people in poverty, exposure scenario"]
+    n = model.assessments[MYANMAR]["population_exposed"]
+    assert exp["low"] == pytest.approx(n * (5 - 1.96 * 2.6) / 100, rel=1e-3)        # Baez et al.: 5.0 points, standard error 2.6
+    assert exp["high"] == pytest.approx(n * (5 + 1.96 * 2.6) / 100, rel=1e-3)
+    assert exp["low"] < exp["value"] < exp["high"]
+    school = r["Change in years of schooling"]
+    assert school["low"] < school["value"] < school["high"] < 0
+    assert r["People directly affected"]["low"] == ""                              # a count: no coefficient, no interval
+    assert r["Displaced people in poverty above the comparison rate"]["low"] == "" # a scenario value: no interval
+
+
+def test_override_removes_the_interval(model):
+    r = results(model, MYANMAR, overrides={"P2E": 10})
+    exp = r["Additional people in poverty, exposure scenario"]
+    assert exp["low"] == "" and exp["high"] == ""
+    assert r["Additional people in poverty, direct-impact scenario"]["low"] != ""
+
+
+def test_odds_ratio_interval_is_ordered(model):
+    r = results(model, MYANMAR, {"time_before": 30, "time_after": 90, "facility_births": 37})["Change in births in a health facility, from travel time"]
+    assert r["low"] < r["value"] < r["high"] < 0                                    # Masters et al.: 0.80, 95% interval 0.69 to 0.93
+
+
 def test_pdf_summary_is_written(model):
     a = model.assessments[MYANMAR]
     rows = eng.run(MYANMAR, a, model.params)

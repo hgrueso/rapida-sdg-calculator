@@ -31,7 +31,7 @@ def fmt(v):
 
 def results_table(rows):
     return pd.DataFrame([{"Pathway": r["pathway"], "Result": r["result"], "Value": fmt(r["value"]) if r["status"] == "Computed" else r["status"],
-                          "Unit": r["unit"], "SDG indicator": r["sdg_indicator"], "Type of result": r["type_of_result"],
+                          "Low (95%)": fmt(r.get("low")), "High (95%)": fmt(r.get("high")), "Unit": r["unit"], "SDG indicator": r["sdg_indicator"], "Type of result": r["type_of_result"],
                           "Paper": r["parameter"], "Match with the assessment": r["match"]} for r in rows])
 
 
@@ -74,12 +74,14 @@ with tab_in:
 
 # ------------------------------------------------------------------ parameters
 with tab_par:
-    st.write("One coefficient per pathway, chosen by region and setting. Change **Value used** to test another value: the result is then labelled as overridden.")
+    st.write("One coefficient per pathway, chosen by region and setting. Change **Value used** to test another value: the result is then labelled as overridden. "
+             "**95% interval** is the confidence interval the source study reports for its coefficient. It gives the Low and High columns of the results.")
     chosen = eng.choose(model.params, region, setting)
-    pframe = pd.DataFrame([{"id": pid, "Parameter": p["pathway"], "Value used": model.overrides.get(pid, p["default"]), "Default": p["default"], "Unit": p["unit"],
+    pframe = pd.DataFrame([{"id": pid, "Parameter": p["pathway"], "Value used": model.overrides.get(pid, p["default"]), "Default": p["default"],
+                            "95% interval": f"{p['low']:g} to {p['high']:g}" if p["has_interval"] else "Not reported", "Unit": p["unit"],
                             "Paper": p["paper"], "Country": p["country"], "Match with the assessment": p["label"]} for pid, p in chosen.items()]).set_index("id")
     pedited = st.data_editor(pframe, key=f"params-{name}-{region}-{setting}", hide_index=True, width="stretch", height=600,
-                             disabled=["Parameter", "Default", "Unit", "Paper", "Country", "Match with the assessment"])
+                             disabled=["Parameter", "Default", "95% interval", "Unit", "Paper", "Country", "Match with the assessment"])
     overrides = {pid: float(row["Value used"]) for pid, row in pedited.iterrows() if not pd.isna(row["Value used"]) and float(row["Value used"]) != row["Default"]}
     if overrides:
         st.info("Overridden: " + ", ".join(f"{pframe.loc[pid, 'Parameter']} = {v:g} (default {pframe.loc[pid, 'Default']:g})" for pid, v in overrides.items()))
@@ -103,11 +105,14 @@ with tab_res:
                          report.build_pdf(country, event, inputs, model.variables, rows, overrides, model.params, assessment=name if name != BLANK else None),
                          file_name=f"SDG_impact_summary_{slug}.pdf", mime="application/pdf", type="primary")
     right.download_button("Download all results (CSV)", pd.DataFrame(rows).to_csv(index=False).encode("utf-8"), file_name=f"rapida_sdg_results_{slug}.csv", mime="text/csv")
+    st.caption("Low and High: the 95% confidence interval of the coefficient in the source study, carried through the same formula. They show how precisely that study measured the effect, "
+               "not the uncertainty of applying it to another country or of the RAPIDA inputs. Empty where the study reports no interval, the result is a count, or the coefficient was overridden.")
     only = st.checkbox("Show only computed results", value=False)
     table = results_table([r for r in rows if r["status"] == "Computed" or not only])
     st.dataframe(table, hide_index=True, width="stretch", height=680,
                  column_config={"Pathway": st.column_config.NumberColumn(width="small"), "Result": st.column_config.TextColumn(width="large"),
-                                "Value": st.column_config.TextColumn(width="medium"), "Unit": st.column_config.TextColumn(width="small")})
+                                "Value": st.column_config.TextColumn(width="medium"), "Low (95%)": st.column_config.TextColumn(width="small"),
+                                "High (95%)": st.column_config.TextColumn(width="small"), "Unit": st.column_config.TextColumn(width="small")})
 # ------------------------------------------------------------------ all assessments side by side
 with tab_all:
     st.write("Every assessment in the workbook, with the parameter values set in this session. The assessment selected in the sidebar uses the inputs as edited here.")
@@ -135,6 +140,11 @@ and the Excel calculator gives the same results.
 - *Direct SDG estimate*: expressed in the unit of the indicator (pathways 1 and 2).
 - *SDG-related proxy*: a quantity that drives the indicator, such as consumption, working hours or test scores.
 - *Contextual indicator*: pressure on a system, with no estimated effect on the indicator (debris and waste).
+
+**Low and High.** Where the source study reports a standard error or a 95% confidence interval for its coefficient, the same formula is run
+with the two ends of that interval. The range shows how precisely the study measured the effect. It is narrower than the full uncertainty,
+because it leaves out how well the study fits the country assessed and how accurate the RAPIDA inputs are. The Validation sheet of the workbook
+compares the results with other published studies.
 
 **What to keep in mind.** The coefficients come from other countries and other crises. The match label in the Parameters tab
 shows how close each paper is to the assessment, and every value can be changed there. Results are scenarios for planning,
