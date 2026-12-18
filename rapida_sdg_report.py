@@ -89,14 +89,16 @@ def sdg_lines(rows):
 
     lo, hi = val("Additional people in poverty, direct-impact scenario"), val("Additional people in poverty, exposure scenario")
     if lo is not None or hi is not None:
-        if lo is not None and hi is not None:
-            text = f"{_n(min(lo, hi))} to {_n(max(lo, hi))} more people below the poverty line within a year"
-            how = "Lower figure: only people in damaged homes. Higher figure: everyone living in the affected area."
-        else:
-            text = f"{_n(lo if lo is not None else hi)} more people below the poverty line within a year"
-            how = "Only people in damaged homes." if lo is not None else "Everyone living in the affected area."
         a, b = rng("Additional people in poverty, direct-impact scenario"), rng("Additional people in poverty, exposure scenario")
-        how += span(a and f"{a} (damaged homes)", b and f"{b} (affected area)")
+        ci = lambda r: f" (95% interval: {r})" if r else ""
+        if hi is not None:                                               # one central value, with its interval in parentheses
+            text = f"{_n(hi)} more people below the poverty line within a year{ci(b)}"
+            how = "Everyone living in the affected area."
+            if lo is not None:
+                how += f" If only people in damaged homes are counted: {_n(lo)}{ci(a)}."
+        else:
+            text = f"{_n(lo)} more people below the poverty line within a year{ci(a)}"
+            how = "Only people in damaged homes."
         lines.append(("1.2.1", "Poverty", text, "Estimate", how))
     else:
         missing.append(("Poverty (SDG 1.2.1)", why("Additional people in poverty, exposure scenario")))
