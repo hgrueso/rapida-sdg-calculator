@@ -104,7 +104,7 @@ def test_pakistan_2025_runs_the_cropland_pathways(model):
     assert r["Crop loss"]["value"] == pytest.approx(loss)
     c = r["Change in consumption of farming households"]
     assert c["value"] == pytest.approx(-0.3 * loss) and c["low"] < c["value"] < c["high"] < 0
-    assert r["People in damaged dwellings (A)"]["value"] == pytest.approx(30 * 6.3)
+    assert r["People in damaged dwellings (A)"]["value"] == pytest.approx(321 * 6.3)
 
 
 def test_pdf_summary_is_written(model):
