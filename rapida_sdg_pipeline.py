@@ -248,29 +248,33 @@ def write_sheet(path, rows):
     ws["A3"] = ("This sheet is written by the script and does not update by itself: run the script again after a change. Low and High are the two ends of the 95% confidence "
                 "interval of the published coefficient, carried through the same formula. Empty where the study reports none. The Calculator sheet shows them as live formulas.")
     heads = [h for n in names for h in (n, "Low (95%)", "High (95%)")]
-    for col, head in enumerate(["Pathway", "Result"] + heads + ["Unit", "SDG indicator", "Type of result"], start=1):
+    SDG_NAME = {"1.2.1": "Poverty", "1.5.1": "People affected by disasters", "3.1.2": "Births with skilled care", "4.1.1": "Minimum proficiency in reading and mathematics",
+                "4.1.2": "Completion rate", "8.5.1": "Earnings", "8.7.1": "Child labour", "11.6.1": "Waste management"}
+    sdg_label = lambda code: f"SDG {code} {SDG_NAME.get(str(code), '')}".strip()
+    for col, head in enumerate(["Pathway", "SDG indicator", "Result", "Unit"] + heads + ["Type of result"], start=1):
         x = ws.cell(4, col, head); x.font = Font(bold=True); x.fill = PatternFill("solid", fgColor="D9E2F3"); x.alignment = Alignment(wrap_text=True, vertical="top")
     key = lambda r: (int(r["pathway"]), re.sub(r" \((RAPIDA ratio|default|census).*\)$", "", r["result"]))
     i = 5
     for k in dict.fromkeys(key(r) for r in sorted(rows, key=lambda r: int(r["pathway"]))):
         grp = {r["assessment"]: r for r in rows if key(r) == k}; first = next(iter(grp.values()))
-        ws.cell(i, 1, k[0]); ws.cell(i, 2, k[1])
+        ws.cell(i, 1, k[0]); ws.cell(i, 2, sdg_label(first["sdg_indicator"])); ws.cell(i, 3, k[1]); ws.cell(i, 4, first["unit"])
+        for c in (2, 3): ws.cell(i, c).alignment = Alignment(wrap_text=True, vertical="top")
         for j, n in enumerate(names):
-            r = grp.get(n); cell = ws.cell(i, 3 + 3 * j); cell.alignment = Alignment(horizontal="right", wrap_text=True, vertical="top")
+            r = grp.get(n); cell = ws.cell(i, 5 + 3 * j); cell.alignment = Alignment(horizontal="right", wrap_text=True, vertical="top")
             if r is None: cell.value = "Needs input"
             elif r["value"] in ("", None): cell.value = r["status"]
             else:
                 v = float(r["value"]); cell.value = v; cell.number_format = "#,##0" if abs(v) >= 100 else "0.00" if abs(v) >= 1 else "0.000"
                 if r.get("low") not in ("", None):
                     for k, end in enumerate(("low", "high")):
-                        x = ws.cell(i, 4 + 3 * j + k, float(r[end])); x.number_format = cell.number_format
+                        x = ws.cell(i, 6 + 3 * j + k, float(r[end])); x.number_format = cell.number_format
                         x.alignment = Alignment(horizontal="right", vertical="top"); x.font = Font(color="595959")
-        for j, f in enumerate(("unit", "sdg_indicator", "type_of_result")): ws.cell(i, 3 + 3 * len(names) + j, first[f])
+        ws.cell(i, 5 + 3 * len(names), first["type_of_result"])
         i += 1
     from openpyxl.utils import get_column_letter
-    widths = [9, 62] + [26, 12, 12] * len(names) + [16, 14, 22]
+    widths = [9, 26, 52, 14] + [24, 12, 12] * len(names) + [22]
     for col, width in enumerate(widths, start=1): ws.column_dimensions[get_column_letter(col)].width = width
-    ws.freeze_panes = "C5"
+    ws.freeze_panes = "E5"
     wb.save(path)
 
 
