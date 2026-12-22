@@ -112,6 +112,7 @@ R_{1.5.1} = \frac{D + M + A^{*}}{P} \times 100{,}000
 | $A^{*}$ | People directly affected: the largest of $A$, RAPIDA's count of people affected and displaced people | Calculated |
 | $D$, $M$ | Deaths and missing persons | RAPIDA |
 | $P$ | National population | Official statistics |
+| $R_{1.5.1}$ | Result: deaths, missing and directly affected people per 100,000 inhabitants. This is SDG indicator 1.5.1 | Calculated |
 
 When $s$ and $u$ are missing, the model uses RAPIDA's own ratio of people to buildings in the exposed area, $A = B \times N / B_e$, where $N$ is the population exposed and $B_e$ the buildings exposed. If that ratio is missing too, it assumes one household per building, $A = B \times h$.
 
@@ -121,7 +122,7 @@ When $s$ and $u$ are missing, the model uses RAPIDA's own ratio of people to bui
 \Delta P_{direct} = A \times \frac{\beta_d}{100} \qquad \Delta P_{exposure} = N \times \frac{\beta_e}{100}
 ```
 
-$\beta_d = 3$ points of poverty among households that report flood damage (Oskorouchi & Sousa-Poza 2021, Afghanistan). $\beta_e = 5$ points among people living in affected urban municipalities (Baez et al. 2017, Table 2, Guatemala). The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
+$\Delta P$ is the number of additional people below the poverty line, $A$ the people in damaged dwellings (pathway 1) and $N$ the population exposed (RAPIDA). $\beta_d = 3$ points of poverty among households that report flood damage (Oskorouchi & Sousa-Poza 2021, Afghanistan). $\beta_e = 5$ points among people living in affected urban municipalities (Baez et al. 2017, Table 2, Guatemala). The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
 
 ### 3. Roads and health facilities to SDG 3.1.2: births in a health facility
 
@@ -134,6 +135,7 @@ O_1 = \frac{p_0}{1 - p_0} \times \theta^{\,(t_1 - t_0)} \qquad \Delta p = \left(
 | $t_0$, $t_1$ | Average travel time to the nearest working facility that attends births, before and after, in hours | RAPIDA road connectivity analysis |
 | $p_0$ | Share of births in a health facility before the event, from 0 to 1 | Demographic and Health Survey |
 | $\theta$ | Change in the odds of a facility birth per extra hour of travel: 0.80 | Masters et al. (2013), as reported in Tegegne et al. (2018) |
+| $O_1$ | Odds of a facility birth after the event | Calculated |
 | $\Delta p$ | Change in facility births, in points | Calculated |
 
 Two alternatives exist for assessments that report something else. With 60-minute walking catchments, the people who lose access have their odds of a facility birth divided by 3.3 (Tegegne et al. 2018). With road distance, $\Delta p = -1.6 \times (d_1 - d_0)$ points per extra kilometre (Kumar, Dansereau & Murray 2014).
@@ -152,7 +154,7 @@ $T$ is building debris in tonnes (RAPIDA), $w$ municipal solid waste per person 
 r = \frac{T / \rho}{N} \qquad \Delta S = \beta \times r
 ```
 
-$\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r$ is rubble per person in cubic metres, and $\beta = -0.0267$ years of schooling per cubic metre of rubble per person (Akbulut-Yuksel 2014, Table 3, German regions after the Second World War).
+$\Delta S$ is the change in years of schooling, $T$ building debris in tonnes and $N$ the population exposed (both RAPIDA). $\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r$ is rubble per person in cubic metres, and $\beta = -0.0267$ years of schooling per cubic metre of rubble per person (Akbulut-Yuksel 2014, Table 3, German regions after the Second World War).
 
 ### 6. Schooling to SDG 8.5.1: earnings, by sex
 
@@ -160,7 +162,7 @@ $\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r
 \Delta E = \rho_s \times \Delta S \qquad \Delta E_w = \left(\rho_s + \tfrac{g}{2}\right) \times \Delta S \qquad \Delta E_m = \left(\rho_s - \tfrac{g}{2}\right) \times \Delta S
 ```
 
-$\rho_s$ is the return to one year of schooling in the region, from 5.7% to 11% (Psacharopoulos & Patrinos 2018, Table 3). $g = 2$ percentage points is the gap between women and men in the same review, split evenly around the regional average.
+$\Delta E$ is the change in adult earnings in %, for everyone, for women ($\Delta E_w$) and for men ($\Delta E_m$), and $\Delta S$ the change in years of schooling (pathway 5). $\rho_s$ is the return to one year of schooling in the region, from 5.7% to 11% (Psacharopoulos & Patrinos 2018, Table 3). $g = 2$ percentage points is the gap between women and men in the same review, split evenly around the regional average.
 
 ### 7. Cropland to SDG 1.2.1: consumption of farming households
 
@@ -168,7 +170,7 @@ $\rho_s$ is the return to one year of schooling in the region, from 5.7% to 11% 
 L = \frac{C_d}{C_t} \times 100 \quad \text{or} \quad L = \delta \times \frac{C_e}{C_t} \times 100 \qquad \Delta c = \beta \times L
 ```
 
-$C_d$, $C_e$ and $C_t$ are cropland damaged, exposed and total, in hectares (RAPIDA). $\delta$ is the share of crop value lost at the reported flood depth (Huizinga, De Moel & Szewczyk 2017), set to 1 when depth is unknown. $\beta = -0.3$% of consumption per point of crop loss (Hill & Porter 2017, Ethiopia).
+$L$ is the crop loss in % and $\Delta c$ the change in consumption of farming households in %. $C_d$, $C_e$ and $C_t$ are cropland damaged, exposed and total, in hectares (RAPIDA). $\delta$ is the share of crop value lost at the reported flood depth (Huizinga, De Moel & Szewczyk 2017), set to 1 when depth is unknown. $\beta = -0.3$% of consumption per point of crop loss (Hill & Porter 2017, Ethiopia).
 
 ### 8. Cropland to SDG 8.7.1: children's working hours
 
@@ -176,7 +178,7 @@ $C_d$, $C_e$ and $C_t$ are cropland damaged, exposed and total, in hectares (RAP
 \Delta h = \beta_0 \ \text{when} \ L > 0 \qquad \text{sensitivity:} \ \Delta h = \beta_0 \times (1 - k \times a)
 ```
 
-$\beta_0 = 30$% more working hours in households with no buffer and $k = 0.8$ is the share of that rise offset at the average level of assets (Beegle, Dehejia & Gatti 2006, Tanzania). $a$ is the share of adults with an account at a bank or mobile money provider (World Bank Global Findex), used as a country-level stand-in for the buffer. The adjusted figure is a sensitivity check.
+$\Delta h$ is the rise in children's working hours in % and $L$ the crop loss (pathway 7). $\beta_0 = 30$% more working hours in households with no buffer and $k = 0.8$ is the share of that rise offset at the average level of assets (Beegle, Dehejia & Gatti 2006, Tanzania). $a$ is the share of adults with an account at a bank or mobile money provider (World Bank Global Findex), used as a country-level stand-in for the buffer. The adjusted figure is a sensitivity check.
 
 ### 9. Displacement to SDG 4.1.1: learning of displaced children
 
@@ -184,7 +186,7 @@ $\beta_0 = 30$% more working hours in households with no buffer and $k = 0.8$ is
 K = D \times \frac{N_c}{N} \qquad \Delta M = \left[ \Phi\left( \Phi^{-1}(M_0) + \beta \right) - M_0 \right] \times 100
 ```
 
-$D$ is displaced people, $N_c / N$ the share of children in the exposed population, and $K$ displaced children. $M_0$ is the share of children reaching minimum proficiency before the event, from 0 to 1. $\Phi$ is the standard normal distribution, so the formula shifts a normal distribution of test scores by $\beta = -0.17$ standard deviations (Sacerdote 2012, first year after displacement) and reads the new share above the same threshold.
+$D$ is displaced people, $N_c / N$ the share of children in the exposed population, and $K$ displaced children. $\Delta M$ is the change in the share of them reaching minimum proficiency, in points. $M_0$ is the share of children reaching minimum proficiency before the event, from 0 to 1. $\Phi$ is the standard normal distribution, so the formula shifts a normal distribution of test scores by $\beta = -0.17$ standard deviations (Sacerdote 2012, first year after displacement) and reads the new share above the same threshold.
 
 ### 10. Displacement to SDG 1.2.1: poverty among displaced people
 
@@ -192,7 +194,7 @@ $D$ is displaced people, $N_c / N$ the share of children in the exposed populati
 \Delta P_D = D \times \frac{g}{100}
 ```
 
-$g = 8$ points is an assumed gap in the poverty rate between displaced people and the comparison population, the median of five country surveys (Pape & Sharma 2019; Lain, Yama & Hoogeveen 2024). The lowest and highest country gaps, 4 and 22 points, are reported as scenarios. The gap is a comparison, not a measured effect of displacement.
+$\Delta P_D$ is the number of displaced people in poverty above the comparison rate and $D$ displaced people (RAPIDA). $g = 8$ points is an assumed gap in the poverty rate between displaced people and the comparison population, the median of five country surveys (Pape & Sharma 2019; Lain, Yama & Hoogeveen 2024). The lowest and highest country gaps, 4 and 22 points, are reported as scenarios. The gap is a comparison, not a measured effect of displacement.
 
 ### Constants and defaults
 
