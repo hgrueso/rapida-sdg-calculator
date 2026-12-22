@@ -1,6 +1,6 @@
 # RAPIDA Crisis-to-SDG calculator
 
-This tool turns the results of a RAPIDA rapid crisis assessment into indicative effects on Sustainable Development Goal (SDG) indicators. You enter what RAPIDA measured after a disaster (buildings damaged, people exposed, debris, cropland, displaced people, travel time to health facilities) and the tool returns projected changes in eight SDG indicators, each through a formula taken from a published study.
+This tool turns the results of a RAPIDA rapid crisis assessment into indicative effects on Sustainable Development Goal (SDG) indicators. You enter what RAPIDA measured after a disaster (buildings damaged, people exposed, debris, cropland, displaced people, travel time to health facilities) and the tool returns projected changes in eight SDG indicators, through formulas that use counts from the assessment and coefficients from published studies.
 
 It comes in three forms that use the same formulas and give the same numbers:
 
@@ -92,6 +92,8 @@ Each pathway links one RAPIDA output to one SDG indicator through a mechanism an
 
 Every number in a formula is a RAPIDA output, a baseline from an official source, or a coefficient from a paper. The Excel calculator shows the same formulas in plain words next to each group of inputs.
 
+Below each formula, a table explains every term and where it comes from. The rows marked **Result** are what the tool reports. A Greek delta ($\Delta$) means a change caused by the crisis.
+
 ### 1. Buildings to SDG 1.5.1: people directly affected
 
 ```math
@@ -104,27 +106,50 @@ R_{1.5.1} = \frac{D + M + A^{*}}{P} \times 100{,}000
 
 | Term | Meaning | Source |
 |---|---|---|
-| $B$ | Buildings destroyed or damaged | RAPIDA |
-| $s$ | Share of damaged buildings that are residential | Building use layer or housing census |
+| $B$ | Buildings destroyed or damaged. The Nepal and Pakistan 2025 assessments also include possibly damaged buildings | RAPIDA |
+| $s$ | Share of damaged buildings that are residential, from 0 to 1 | Building use layer or housing census |
 | $u$ | Households per residential building | Housing census |
-| $h$ | Average household size | Population census; 5 when no figure is available |
+| $h$ | Average household size, in people | Population census; 5 when no figure is available |
 | $A$ | People in damaged or destroyed dwellings | Calculated |
-| $A^{*}$ | People directly affected: the largest of $A$, RAPIDA's count of people affected and displaced people | Calculated |
-| $D$, $M$ | Deaths and missing persons | RAPIDA |
+| $A^{*}$ | People directly affected: the largest of $A$, RAPIDA's count of people affected, and displaced people | Calculated |
+| $D$ | Deaths | RAPIDA |
+| $M$ | Missing persons | RAPIDA |
 | $P$ | National population | Official statistics |
-| $R_{1.5.1}$ | Result: deaths, missing and directly affected people per 100,000 inhabitants. This is SDG indicator 1.5.1 | Calculated |
+| $R_{1.5.1}$ | **Result.** SDG indicator 1.5.1: deaths, missing and directly affected people per 100,000 inhabitants | Calculated |
 
-When $s$ and $u$ are missing, the model uses RAPIDA's own ratio of people to buildings in the exposed area, $A = B \times N / B_e$, where $N$ is the population exposed and $B_e$ the buildings exposed. If that ratio is missing too, it assumes one household per building, $A = B \times h$.
+When $s$ or $u$ is missing, the tool uses RAPIDA's own ratio of people to buildings:
+
+```math
+A = B \times \frac{N}{B_e}
+```
+
+| Term | Meaning | Source |
+|---|---|---|
+| $N$ | Population exposed: people living in the affected area | RAPIDA |
+| $B_e$ | Buildings in the exposed area | RAPIDA |
+
+If that ratio is missing too, it assumes one household per building: $A = B \times h$.
 
 ### 2. Buildings to SDG 1.2.1: additional people in poverty
 
 ```math
-\Delta P_{direct} = A \times \frac{\beta_d}{100} \qquad \Delta P_{exposure} = N \times \frac{\beta_e}{100}
+\Delta P_d = A \times \frac{\beta_d}{100} \qquad \Delta P_e = N \times \frac{\beta_e}{100}
 ```
 
-$\Delta P$ is the number of additional people below the poverty line, $A$ the people in damaged dwellings (pathway 1) and $N$ the population exposed (RAPIDA). $\beta_d = 3$ points of poverty among households that report flood damage (Oskorouchi & Sousa-Poza 2021, Afghanistan). $\beta_e = 5$ points among people living in affected urban municipalities (Baez et al. 2017, Table 2, Guatemala). The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
+| Term | Meaning | Source |
+|---|---|---|
+| $A$ | People in damaged or destroyed dwellings | Pathway 1 |
+| $N$ | Population exposed: people living in the affected area | RAPIDA |
+| $\beta_d$ | Rise in the poverty rate among people whose homes were damaged: 3 points | Oskorouchi & Sousa-Poza (2021), Afghanistan |
+| $\beta_e$ | Rise in the poverty rate among everyone living in the affected area: 5 points | Baez et al. (2017), Table 2, urban Guatemala |
+| $\Delta P_d$ | **Result, direct-impact scenario.** Additional people below the poverty line, counting only people in damaged homes | Calculated |
+| $\Delta P_e$ | **Result, exposure scenario.** Additional people below the poverty line, counting everyone in the affected area | Calculated |
+
+The two results are scenarios, not formal bounds, because the studies cover different populations and disasters.
 
 ### 3. Roads and health facilities to SDG 3.1.2: births in a health facility
+
+**Main formula, from travel time**
 
 ```math
 O_1 = \frac{p_0}{1 - p_0} \times \theta^{\,(t_1 - t_0)} \qquad \Delta p = \left( \frac{O_1}{1 + O_1} - p_0 \right) \times 100
@@ -132,21 +157,63 @@ O_1 = \frac{p_0}{1 - p_0} \times \theta^{\,(t_1 - t_0)} \qquad \Delta p = \left(
 
 | Term | Meaning | Source |
 |---|---|---|
-| $t_0$, $t_1$ | Average travel time to the nearest working facility that attends births, before and after, in hours | RAPIDA road connectivity analysis |
-| $p_0$ | Share of births in a health facility before the event, from 0 to 1 | Demographic and Health Survey |
-| $\theta$ | Change in the odds of a facility birth per extra hour of travel: 0.80 | Masters et al. (2013), as reported in Tegegne et al. (2018) |
+| $t_0$ | Average travel time to the nearest working facility that attends births, before the event, in hours (typed in minutes in the tool) | RAPIDA road connectivity analysis |
+| $t_1$ | The same travel time after the event, in hours (typed in minutes in the tool) | RAPIDA road connectivity analysis |
+| $p_0$ | Share of births in a health facility before the event, from 0 to 1 (typed in % in the tool) | Demographic and Health Survey |
+| $\theta$ | Odds ratio of a facility birth for each extra hour of travel: 0.80 | Masters et al. (2013), Ghana |
 | $O_1$ | Odds of a facility birth after the event | Calculated |
-| $\Delta p$ | Change in facility births, in points | Calculated |
+| $\Delta p$ | **Result.** Change in the share of births in a health facility, in percentage points | Calculated |
 
-Two alternatives exist for assessments that report something else. With 60-minute walking catchments, the people who lose access have their odds of a facility birth divided by 3.3 (Tegegne et al. 2018). With road distance, $\Delta p = -1.6 \times (d_1 - d_0)$ points per extra kilometre (Kumar, Dansereau & Murray 2014).
+**Alternative, from 60-minute walking catchments**
+
+```math
+O_c = \frac{p_0}{1 - p_0} \times \frac{1}{\theta_c} \qquad \Delta p = \frac{N_0 - N_1}{N} \times \left( \frac{O_c}{1 + O_c} - p_0 \right) \times 100
+```
+
+| Term | Meaning | Source |
+|---|---|---|
+| $N_0$ | People within a 60-minute walk of a working facility that attends births, before the event | RAPIDA road connectivity analysis |
+| $N_1$ | The same count after the event | RAPIDA road connectivity analysis |
+| $N$ | Population exposed: people living in the affected area | RAPIDA |
+| $p_0$ | Share of births in a health facility before the event, from 0 to 1 | Demographic and Health Survey |
+| $\theta_c$ | Odds ratio of a facility birth for women within a 60-minute walk, against those farther away: 3.3 | Tegegne et al. (2018), low and middle-income countries |
+| $O_c$ | Odds of a facility birth among people who lose access | Calculated |
+| $\Delta p$ | **Result.** Change in the share of births in a health facility, in percentage points | Calculated |
+
+**Alternative, from road distance**
+
+```math
+\Delta p = \beta \times (d_1 - d_0)
+```
+
+| Term | Meaning | Source |
+|---|---|---|
+| $d_0$ | Average road distance to the nearest working health facility, before the event, in km | RAPIDA road connectivity analysis |
+| $d_1$ | The same distance after the event, in km | RAPIDA road connectivity analysis |
+| $\beta$ | Change in facility births per extra kilometre: -1.6 points | Kumar, Dansereau & Murray (2014), rural India |
+| $\Delta p$ | **Result.** Change in the share of births in a health facility, in percentage points | Calculated |
+
+For assessments in Sub-Saharan Africa, the distance alternative uses an odds ratio from that region instead: 0.71 for each doubling of the distance (Gabrysch et al. 2011, Zambia).
 
 ### 4. Debris to SDG 11.6.1: pressure on waste management
 
 ```math
-Y = \frac{T}{w \times N \times 365 / 1000} \qquad S = \frac{T}{V} \times 100 \qquad C = \frac{T}{q}
+W = \frac{w \times N \times 365}{1000} \qquad Y = \frac{T}{W} \qquad S = \frac{T}{V} \times 100 \qquad C = \frac{T}{q}
 ```
 
-$T$ is building debris in tonnes (RAPIDA), $w$ municipal solid waste per person in kg per day, $N$ the population exposed, $V$ the remaining capacity of the landfill in tonnes and $q$ the clearance capacity in tonnes per day. $Y$ is debris in years of the area's normal municipal waste, $S$ the share of the remaining landfill capacity that the debris would take, and $C$ the days needed to clear it. This is context: construction debris and municipal waste are different waste categories, and no study measures how one affects the indicator.
+| Term | Meaning | Source |
+|---|---|---|
+| $T$ | Building debris, in tonnes | RAPIDA |
+| $w$ | Municipal solid waste per person, in kg per day | National waste statistics |
+| $N$ | Population exposed: people living in the affected area | RAPIDA |
+| $V$ | Remaining capacity of the municipal landfill, in tonnes (optional) | Municipal authority |
+| $q$ | Debris clearance capacity, in tonnes per day (optional) | Municipal authority |
+| $W$ | Normal municipal waste of the affected area, in tonnes per year | Calculated |
+| $Y$ | **Result.** Debris, in years of the area's normal municipal waste | Calculated |
+| $S$ | **Result.** Share of the remaining landfill capacity that the debris would take, in % | Calculated |
+| $C$ | **Result.** Days needed to clear the debris | Calculated |
+
+This is context, not a change in the indicator. Construction debris and municipal waste are different waste categories, and no study measures how one affects the indicator.
 
 ### 5. Debris to SDG 4.1.2: years of schooling, long term
 
@@ -154,15 +221,29 @@ $T$ is building debris in tonnes (RAPIDA), $w$ municipal solid waste per person 
 r = \frac{T / \rho}{N} \qquad \Delta S = \beta \times r
 ```
 
-$\Delta S$ is the change in years of schooling, $T$ building debris in tonnes and $N$ the population exposed (both RAPIDA). $\rho = 0.59$ tonnes per cubic metre (FEMA 2010) converts debris into volume, $r$ is rubble per person in cubic metres, and $\beta = -0.0267$ years of schooling per cubic metre of rubble per person (Akbulut-Yuksel 2014, Table 3, German regions after the Second World War).
+| Term | Meaning | Source |
+|---|---|---|
+| $T$ | Building debris, in tonnes | RAPIDA |
+| $\rho$ | Density of debris: 0.59 tonnes per cubic metre | FEMA (2010) |
+| $N$ | Population exposed: people living in the affected area | RAPIDA |
+| $r$ | Rubble per person, in cubic metres | Calculated |
+| $\beta$ | Change in years of schooling per cubic metre of rubble per person: -0.0267 | Akbulut-Yuksel (2014), Table 3, German regions after the Second World War |
+| $\Delta S$ | **Result.** Change in years of schooling of children who were of school age at the time | Calculated |
 
 ### 6. Schooling to SDG 8.5.1: earnings, by sex
 
 ```math
-\Delta E = \rho_s \times \Delta S \qquad \Delta E_w = \left(\rho_s + \tfrac{g}{2}\right) \times \Delta S \qquad \Delta E_m = \left(\rho_s - \tfrac{g}{2}\right) \times \Delta S
+\Delta E = \rho_s \times \Delta S \qquad \Delta E_w = \left(\rho_s + \frac{g}{2}\right) \times \Delta S \qquad \Delta E_m = \left(\rho_s - \frac{g}{2}\right) \times \Delta S
 ```
 
-$\Delta E$ is the change in adult earnings in %, for everyone, for women ($\Delta E_w$) and for men ($\Delta E_m$), and $\Delta S$ the change in years of schooling (pathway 5). $\rho_s$ is the return to one year of schooling in the region, from 5.7% to 11% (Psacharopoulos & Patrinos 2018, Table 3). $g = 2$ percentage points is the gap between women and men in the same review, split evenly around the regional average.
+| Term | Meaning | Source |
+|---|---|---|
+| $\Delta S$ | Change in years of schooling | Pathway 5 |
+| $\rho_s$ | Return to one year of schooling in the region, in % of earnings: from 5.7 to 11 | Psacharopoulos & Patrinos (2018), Table 3 |
+| $g$ | Gap in that return between women and men: 2 percentage points, split evenly around the regional average | Psacharopoulos & Patrinos (2018) |
+| $\Delta E$ | **Result.** Change in adult earnings of the same children, in % | Calculated |
+| $\Delta E_w$ | **Result.** The same change for women, in % | Calculated |
+| $\Delta E_m$ | **Result.** The same change for men, in % | Calculated |
 
 ### 7. Cropland to SDG 1.2.1: consumption of farming households
 
@@ -170,31 +251,64 @@ $\Delta E$ is the change in adult earnings in %, for everyone, for women ($\Delt
 L = \frac{C_d}{C_t} \times 100 \quad \text{or} \quad L = \delta \times \frac{C_e}{C_t} \times 100 \qquad \Delta c = \beta \times L
 ```
 
-$L$ is the crop loss in % and $\Delta c$ the change in consumption of farming households in %. $C_d$, $C_e$ and $C_t$ are cropland damaged, exposed and total, in hectares (RAPIDA). $\delta$ is the share of crop value lost at the reported flood depth (Huizinga, De Moel & Szewczyk 2017), set to 1 when depth is unknown. $\beta = -0.3$% of consumption per point of crop loss (Hill & Porter 2017, Ethiopia).
+| Term | Meaning | Source |
+|---|---|---|
+| $C_d$ | Cropland damaged, in hectares. Used when it is reported | RAPIDA |
+| $C_e$ | Cropland exposed, inside the hazard area, in hectares. Used when damaged cropland is not reported | RAPIDA |
+| $C_t$ | Total cropland in the affected area, in hectares | RAPIDA |
+| $\delta$ | Share of the crop lost at the reported flood depth, from 0 to 1. Set to 1 when the depth is unknown | Huizinga, De Moel & Szewczyk (2017) |
+| $L$ | Crop loss, in % | Calculated |
+| $\beta$ | Change in consumption per point of crop loss: -0.3% | Hill & Porter (2017), Ethiopia |
+| $\Delta c$ | **Result.** Change in the consumption of farming households, in % | Calculated |
 
 ### 8. Cropland to SDG 8.7.1: children's working hours
 
 ```math
-\Delta h = \beta_0 \ \text{when} \ L > 0 \qquad \text{sensitivity:} \ \Delta h = \beta_0 \times (1 - k \times a)
+\Delta h = \beta_0 \qquad \Delta h_a = \beta_0 \times (1 - k \times a)
 ```
 
-$\Delta h$ is the rise in children's working hours in % and $L$ the crop loss (pathway 7). $\beta_0 = 30$% more working hours in households with no buffer and $k = 0.8$ is the share of that rise offset at the average level of assets (Beegle, Dehejia & Gatti 2006, Tanzania). $a$ is the share of adults with an account at a bank or mobile money provider (World Bank Global Findex), used as a country-level stand-in for the buffer. The adjusted figure is a sensitivity check.
+| Term | Meaning | Source |
+|---|---|---|
+| $\beta_0$ | Rise in children's working hours after a crop loss, in households with no savings or credit: 30% | Beegle, Dehejia & Gatti (2006), Tanzania |
+| $k$ | Share of that rise offset at the average level of assets: 0.8 | Beegle, Dehejia & Gatti (2006), Tanzania |
+| $a$ | Share of adults with an account at a bank or mobile money provider, from 0 to 1. It stands in for access to savings and credit | World Bank Global Findex |
+| $\Delta h$ | **Result.** Rise in children's working hours in households with no savings or credit, in % | Calculated |
+| $\Delta h_a$ | **Result, sensitivity check.** The same rise, adjusted for account ownership, in % | Calculated |
+
+Both formulas apply when there is a crop loss ($L > 0$ in pathway 7). With no crop loss, both results are zero.
 
 ### 9. Displacement to SDG 4.1.1: learning of displaced children
 
 ```math
-K = D \times \frac{N_c}{N} \qquad \Delta M = \left[ \Phi\left( \Phi^{-1}(M_0) + \beta \right) - M_0 \right] \times 100
+K = D_p \times \frac{N_c}{N} \qquad \Delta M = \left[ \Phi\left( \Phi^{-1}(M_0) + \beta \right) - M_0 \right] \times 100
 ```
 
-$D$ is displaced people, $N_c / N$ the share of children in the exposed population, and $K$ displaced children. $\Delta M$ is the change in the share of them reaching minimum proficiency, in points. $M_0$ is the share of children reaching minimum proficiency before the event, from 0 to 1. $\Phi$ is the standard normal distribution, so the formula shifts a normal distribution of test scores by $\beta = -0.17$ standard deviations (Sacerdote 2012, first year after displacement) and reads the new share above the same threshold.
+| Term | Meaning | Source |
+|---|---|---|
+| $D_p$ | Displaced people | RAPIDA |
+| $N_c$ | Children in the exposed population | RAPIDA |
+| $N$ | Population exposed: people living in the affected area | RAPIDA |
+| $K$ | **Result.** Displaced children | Calculated |
+| $M_0$ | Share of children reaching minimum proficiency before the event, from 0 to 1 (typed in % in the tool) | UNESCO Institute for Statistics |
+| $\beta$ | Change in test scores in the first year after displacement: -0.17 standard deviations | Sacerdote (2012), United States |
+| $\Phi$ | Standard normal distribution: turns a test score into the share of children below it. $\Phi^{-1}$ does the reverse | Statistical function |
+| $\Delta M$ | **Result.** Change in the share of displaced children reaching minimum proficiency, in percentage points | Calculated |
+
+The formula lowers all test scores by $\beta$ and reads the new share of children above the same threshold.
 
 ### 10. Displacement to SDG 1.2.1: poverty among displaced people
 
 ```math
-\Delta P_D = D \times \frac{g}{100}
+\Delta P_p = D_p \times \frac{g_p}{100}
 ```
 
-$\Delta P_D$ is the number of displaced people in poverty above the comparison rate and $D$ displaced people (RAPIDA). $g = 8$ points is an assumed gap in the poverty rate between displaced people and the comparison population, the median of five country surveys (Pape & Sharma 2019; Lain, Yama & Hoogeveen 2024). The lowest and highest country gaps, 4 and 22 points, are reported as scenarios. The gap is a comparison, not a measured effect of displacement.
+| Term | Meaning | Source |
+|---|---|---|
+| $D_p$ | Displaced people | RAPIDA |
+| $g_p$ | Assumed gap in the poverty rate between displaced people and the comparison population: 8 points, the median of five country surveys. The lowest and highest gaps, 4 and 22 points, are shown as scenarios | Pape & Sharma (2019); Lain, Yama & Hoogeveen (2024) |
+| $\Delta P_p$ | **Result.** Displaced people in poverty above the comparison rate | Calculated |
+
+The gap is a comparison, not a measured effect of displacement.
 
 ### Constants and defaults
 
@@ -317,6 +431,7 @@ How to read it:
 - Brown, C., Milke, M., & Seville, E. (2011). Disaster waste management: A review article. *Waste Management, 31*(6), 1085-1098. https://doi.org/10.1016/j.wasman.2011.01.027
 - Federal Emergency Management Agency. (2010). *Debris estimating field guide* (FEMA 329).
 - Fernandes, Q., Augusto, O., Chicumbe, S., Anselmi, L., Wagenaar, B. H., Marlene, R., et al. (2022). Maternal and child health care service disruptions and recovery in Mozambique after Cyclone Idai: An uncontrolled interrupted time series analysis. *Global Health: Science and Practice, 10*(Suppl. 1), e2100796. https://doi.org/10.9745/GHSP-D-21-00796
+- Gabrysch, S., Cousens, S., Cox, J., & Campbell, O. M. R. (2011). The influence of distance and level of care on delivery place in rural Zambia: A study of linked national data in a geographic information system. *PLoS Medicine, 8*(1), e1000394. https://doi.org/10.1371/journal.pmed.1000394
 - Government of Nepal, National Planning Commission. (2015). *Nepal earthquake 2015: Post disaster needs assessment, Vol. A: Key findings.*
 - Government of Pakistan, Asian Development Bank, European Union, United Nations Development Programme & World Bank. (2022). *Pakistan floods 2022: Post-disaster needs assessment, main report.*
 - Government of the Philippines. (2013). *Reconstruction assistance on Yolanda.*
