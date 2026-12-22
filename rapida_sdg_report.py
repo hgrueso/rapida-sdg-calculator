@@ -201,7 +201,7 @@ def build_pdf(country, event, inputs, variables, rows, overrides=None, params=No
              "Each line describes a different effect on a different group of people, so the figures should not be added up.",
              "They have not yet been tested against data collected after this event.",
              "The 95% range is the confidence interval of the coefficient in the source study. It leaves out the uncertainty of applying that study to this country. "
-             "A range that includes zero means the study cannot rule out no effect."]
+             "When an interval crosses zero, the range stops at zero: the study cannot rule out no effect."]
     if overrides and params:
         names = {p["id"]: p["pathway"] for p in params}
         notes.append("Coefficients changed from their default value for this summary: " + "; ".join(f"{names.get(k, k)} = {v:g}" for k, v in overrides.items()) + ".")

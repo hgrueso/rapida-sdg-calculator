@@ -331,7 +331,7 @@ Every result has a central value. Next to it, the Excel calculator, the app and 
 | Coefficient | Central | 95% interval | Where it comes from |
 |---|---|---|---|
 | Poverty, direct impact (pathway 2) | 3 points | 1.2 to 4.8 | Oskorouchi & Sousa-Poza (2021), Table 6: standard error 0.9 points |
-| Poverty, exposure (pathway 2) | 5 points | -0.1 to 10.1 | Baez et al. (2017), Table 2: standard error 2.6 points |
+| Poverty, exposure (pathway 2) | 5 points | 0 to 10.1 | Baez et al. (2017), Table 2: standard error 2.6 points. The published interval starts at -0.1 |
 | Facility births per extra hour of travel (pathway 3) | odds x 0.80 | 0.69 to 0.93 | Masters et al. (2013), as published |
 | Facility births, 60-minute walking catchment (pathway 3) | odds ratio 3.30 | 1.97 to 5.53 | Tegegne et al. (2018), as published |
 | Facility births per km (pathway 3, alternative) | -1.6 points | -2.2 to -1.0 | Kumar et al. (2014): standard error 0.3 points |
@@ -342,7 +342,7 @@ Every result has a central value. Next to it, the Excel calculator, the app and 
 
 How to read them:
 
-- **What the range covers.** How precisely the source study measured its coefficient. An interval that includes zero, as for the exposure scenario of poverty, means the study cannot rule out no effect.
+- **What the range covers.** How precisely the source study measured its coefficient. When an interval crosses zero, the range stops at zero. This happens in the exposure scenario of poverty, and it means the study cannot rule out no effect.
 - **What it leaves out.** How well a study from one country fits another, and how accurate the RAPIDA inputs are. These are probably larger, which is why the tool also shows scenarios and the validation below.
 - **Where there is none.** Pathways 1 and 4 are counts with no coefficient. Returns to schooling (pathway 6) are an average of many studies, so the earnings range reflects the schooling coefficient only. The poverty gap of displaced people (pathway 10) is shown as three scenarios. A coefficient typed by the user has no interval.
 
@@ -378,11 +378,11 @@ The `Validation` sheet of the workbook lists the studies that measured or simula
 
 | SDG indicator | Study | Event | Kind of evidence | Published effect | Calculator (95% interval) | Calculator as % of published | Published inside the interval? |
 |---|---|---|---|---|---|---|---|
-| 1.2.1 Poverty, whole affected area | Rodriguez-Oreggia et al. (2013) | Any recorded disaster, Mexico, 2000 to 2005 | Observed | +3.0 points (1.5 to 3.7) | +5 points (-0.1 to 10.1) | 167% | Yes |
-| | Walsh & Hallegatte (2020) | Typhoon of the size of Haiyan, Eastern Visayas | Model | +3.9 points | +5 points (-0.1 to 10.1) | 128% | Yes |
-| | Government of Nepal (2015), PDNA | Earthquake, Nepal, 2015 | Simulation right after the event | +10.5 points (700,000 to 980,000 people) | +5 points (-0.1 to 10.1; 400,000 people) | 48% | No: 4% beyond the upper end |
-| | Government of the Philippines (2013); ADB (2013) | Typhoon Haiyan, 2013 | Simulation right after the event | +10.8 points (1.0 to 1.64 million people) | +5 points (-0.1 to 10.1; 610,000 people) | 46% | No: 7% beyond the upper end |
-| | Government of Pakistan (2022), PDNA; Knippenberg et al. (2024) | Floods, Pakistan, 2022 | Simulation right after the event | +26.5 points (8.4 to 9.1 million people) | +5 points (-0.1 to 10.1; 1.65 million people) | 19% | No: 2.6 times the upper end |
+| 1.2.1 Poverty, whole affected area | Rodriguez-Oreggia et al. (2013) | Any recorded disaster, Mexico, 2000 to 2005 | Observed | +3.0 points (1.5 to 3.7) | +5 points (0 to 10.1) | 167% | Yes |
+| | Walsh & Hallegatte (2020) | Typhoon of the size of Haiyan, Eastern Visayas | Model | +3.9 points | +5 points (0 to 10.1) | 128% | Yes |
+| | Government of Nepal (2015), PDNA | Earthquake, Nepal, 2015 | Simulation right after the event | +10.5 points (700,000 to 980,000 people) | +5 points (0 to 10.1; 400,000 people) | 48% | No: 4% beyond the upper end |
+| | Government of the Philippines (2013); ADB (2013) | Typhoon Haiyan, 2013 | Simulation right after the event | +10.8 points (1.0 to 1.64 million people) | +5 points (0 to 10.1; 610,000 people) | 46% | No: 7% beyond the upper end |
+| | Government of Pakistan (2022), PDNA; Knippenberg et al. (2024) | Floods, Pakistan, 2022 | Simulation right after the event | +26.5 points (8.4 to 9.1 million people) | +5 points (0 to 10.1; 1.65 million people) | 19% | No: 2.6 times the upper end |
 | | Philippine Statistics Authority (2016) | Eastern Visayas, 2015 against 2012 | Observed, two years later | -6.5 points | Not estimated (first year only) | | |
 | 1.2.1 Poverty, households hit hardest | Akter & Mallick (2013) | Cyclone Aila, Bangladesh, 2009 | Observed | +22 points | +3 points (1.2 to 4.8) | 14% | No: 4.6 times the upper end |
 | 4.1.1 Learning | Andrabi, Daniels & Das (2023) | Earthquake, Pakistan, 2005 | Observed | -0.31 standard deviations | -0.17 (-0.25 to -0.09) | 55% | No: 23% beyond the lower end |

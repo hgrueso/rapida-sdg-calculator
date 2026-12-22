@@ -106,7 +106,7 @@ with tab_res:
                          file_name=f"SDG_impact_summary_{slug}.pdf", mime="application/pdf", type="primary")
     right.download_button("Download all results (CSV)", pd.DataFrame(rows).to_csv(index=False).encode("utf-8"), file_name=f"rapida_sdg_results_{slug}.csv", mime="text/csv")
     st.caption("Low and High: the 95% confidence interval of the coefficient in the source study, carried through the same formula. They show how precisely that study measured the effect, "
-               "not the uncertainty of applying it to another country or of the RAPIDA inputs. Empty where the study reports no interval, the result is a count, or the coefficient was overridden.")
+               "not the uncertainty of applying it to another country or of the RAPIDA inputs. When an interval crosses zero, the range stops at zero. Empty where the study reports no interval, the result is a count, or the coefficient was overridden.")
     only = st.checkbox("Show only computed results", value=False)
     table = results_table([r for r in rows if r["status"] == "Computed" or not only])
     st.dataframe(table, hide_index=True, width="stretch", height=680,
@@ -142,7 +142,7 @@ and the Excel calculator gives the same results.
 - *Contextual indicator*: pressure on a system, with no estimated effect on the indicator (debris and waste).
 
 **Low and High.** Where the source study reports a standard error or a 95% confidence interval for its coefficient, the same formula is run
-with the two ends of that interval. The range shows how precisely the study measured the effect. It is narrower than the full uncertainty,
+with the two ends of that interval. When an interval crosses zero, the range stops at zero. The range shows how precisely the study measured the effect. It is narrower than the full uncertainty,
 because it leaves out how well the study fits the country assessed and how accurate the RAPIDA inputs are. The Validation sheet of the workbook
 compares the results with other published studies.
 

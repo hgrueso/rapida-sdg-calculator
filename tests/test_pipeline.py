@@ -77,13 +77,20 @@ def test_interval_follows_the_published_standard_error(model):
     r = results(model, MYANMAR)
     exp = r["Additional people in poverty, exposure scenario"]
     n = model.assessments[MYANMAR]["population_exposed"]
-    assert exp["low"] == pytest.approx(n * (5 - 1.96 * 2.6) / 100, rel=1e-3)        # Baez et al.: 5.0 points, standard error 2.6
+    assert exp["low"] == 0                                                          # Baez et al.: 5.0 points, standard error 2.6: crosses zero, so it stops at zero
     assert exp["high"] == pytest.approx(n * (5 + 1.96 * 2.6) / 100, rel=1e-3)
     assert exp["low"] < exp["value"] < exp["high"]
     school = r["Change in years of schooling"]
     assert school["low"] < school["value"] < school["high"] < 0
     assert r["People directly affected"]["low"] == ""                              # a count: no coefficient, no interval
     assert r["Displaced people in poverty above the comparison rate"]["low"] == "" # a scenario value: no interval
+
+
+def test_an_interval_that_crosses_zero_stops_at_zero(model):
+    base = dict(pathway="x", paper="x", country="x", region="Global", setting="Mixed", unit="", form="Linear", priority=1)
+    P = eng.choose([dict(base, id="UP", coef=2.0, low=-1.0, high=5.0), dict(base, id="DOWN", coef=-2.0, low=-5.0, high=1.0),
+                    dict(base, id="SAME", coef=-2.0, low=-5.0, high=-1.0)], "South Asia", "Rural")
+    assert (P["UP"]["low"], P["UP"]["high"]) == (0, 5) and (P["DOWN"]["low"], P["DOWN"]["high"]) == (-5, 0) and P["SAME"]["high"] == -1
 
 
 def test_override_removes_the_interval(model):

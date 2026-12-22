@@ -11,7 +11,7 @@ Values typed in the Override column of the Calculator sheet are applied to every
 
 Each result also carries a low and a high value where the source study reports a standard error or a 95% confidence
 interval for its coefficient (columns Low and High of the Parameters sheet). The interval is the same formula run with
-the two ends of the published interval. It reflects the precision of the study only.
+the two ends of the published interval. When an interval crosses zero, it stops at zero. It reflects the precision of the study only.
 """
 import csv, math, re, sys
 from collections import namedtuple
@@ -74,6 +74,8 @@ def choose(params, region, setting, overrides=None):
             label = {(True, True): "Same region and setting", (True, False): "Same region, other setting",
                      (False, True): "Other region, same setting", (False, False): "Other region and setting"}[(best["region"] == region, best["setting"] == setting)]
         value, low, high = best["coef"], best.get("low"), best.get("high")
+        if low is not None and value > 0: low = max(0.0, low)            # an interval that crosses zero stops at zero
+        if high is not None and value < 0: high = min(0.0, high)
         if overrides.get(pid) is not None:                               # a value typed by the user has no published interval
             value, label, low, high = float(overrides[pid]), "Overridden by the user", None, None
         out[pid] = dict(best, value=value, default=best["coef"], label=label, low=value if low is None else low, high=value if high is None else high,
@@ -246,7 +248,7 @@ def write_sheet(path, rows):
     ws["A1"] = "Results for all assessments, written by rapida_sdg_pipeline.py"; ws["A1"].font = Font(bold=True, size=14)
     ws["A2"] = f"Static values from the run of {datetime.date.today():%d %B %Y}. Run the script again after changing the Assessments or Parameters sheets."
     ws["A3"] = ("This sheet is written by the script and does not update by itself: run the script again after a change. Low and High are the two ends of the 95% confidence "
-                "interval of the published coefficient, carried through the same formula. Empty where the study reports none. The Calculator sheet shows them as live formulas.")
+                "interval of the published coefficient, carried through the same formula. When an interval crosses zero, it stops at zero. Empty where the study reports none. The Calculator sheet shows them as live formulas.")
     heads = [h for n in names for h in (n, "Low (95%)", "High (95%)")]
     SDG_NAME = {"1.2.1": "Poverty", "1.5.1": "People affected by disasters", "3.1.2": "Births with skilled care", "4.1.1": "Minimum proficiency in reading and mathematics",
                 "4.1.2": "Completion rate", "8.5.1": "Earnings", "8.7.1": "Child labour", "11.6.1": "Waste management"}
